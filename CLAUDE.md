@@ -28,7 +28,12 @@ Retro DOS-style detective game that teaches industrial (OT) cybersecurity to ent
 - 16-color VGA palette (DOS blue #0000aa, cyan #00aaaa, gray #aaaaaa, yellow #ffff55), VT323 font, double-line windows, F-key status bar.
 - Must work on phones (people play it on their phones): tap-first, keyboard hints hidden on touch (`.kb` class), viewer shows above the evidence list under 760px, no horizontal scrolling at 360px wide.
 
+## Privacy (public repo)
+- Never commit personal information or personal context about the owner or anyone they know: no real names, locations, employers, job plans, family members, or why the project exists for them. Keep commit messages, code comments and docs strictly about the project.
+- Before every push, scan the diff for anything personal and remove it.
+
 ## Before pushing
+0. Privacy scan of the diff (see above).
 1. Syntax check: extract the last `<script>` and run `node --check` on it.
 2. Run the "longest answer" check above.
 3. Open `index.html` in a browser at phone width (390px) and click through one full case.
