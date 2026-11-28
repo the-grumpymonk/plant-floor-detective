@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plant Floor Detective</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a 1991 shareware detective game, played on a blue DOS screen
+   IDEA: a text-mode case-file program — menus, double-line windows, F-key status bar
+   PICTURE: the game itself; a pixel detective on the case-files screen
+   COLOUR and TYPE: 16-colour VGA palette (blue, cyan, gray, yellow), VT323 throughout
+   LAYOUT: menu bar, windows, status bar; evidence list beside viewer, stacks on phones */
+:root{color-scheme:dark;--blue:#0000aa;--cyan:#00aaaa;--gray:#aaaaaa;--white:#ffffff;--yellow:#ffff55;--red:#aa0000;--lred:#ff5555;--green:#55ff55;--dgray:#555555;--brown:#aa5500}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:#000}
+body{color:var(--gray);font:22px/1.25 'VT323',ui-monospace,Consolas,monospace;overflow-x:clip}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(rgba(0,0,0,.16) 0 1px,transparent 1px 3px);z-index:9}
+#app{max-width:1180px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:var(--blue)}
+.menubar,.status{display:flex;flex-wrap:wrap;gap:4px 22px;padding:3px 14px;color:#000}
+.menubar{background:var(--gray)}
+.menubar .r{margin-left:auto}
+.status{background:var(--cyan)}
+.status .r{margin-left:auto}
+.k{color:var(--red)}
+main{flex:1;padding:26px clamp(10px,2.5vw,26px) 28px;display:grid;gap:30px;align-content:start}
+.win{border:5px double var(--white);background:var(--blue);padding:20px 18px 16px;position:relative;box-shadow:12px 12px 0 #000;color:var(--white)}
+.win.cy{background:var(--cyan);border-color:#000;color:#000}
+.win.gr{background:var(--gray);border-color:#000;color:#000}
+.ttl{position:absolute;top:-15px;left:50%;transform:translateX(-50%);background:inherit;padding:0 10px;white-space:nowrap;color:var(--yellow)}
+.win.cy .ttl,.win.gr .ttl{color:#000}
+h1{font-size:clamp(40px,7vw,64px);line-height:1;margin:0;color:var(--yellow);font-weight:400;text-shadow:4px 4px 0 #000;text-wrap:balance}
+h2{font-size:30px;line-height:1.05;margin:0 0 8px;font-weight:400;color:var(--yellow)}
+p{margin:0 0 10px}
+.dim{color:var(--gray)}
+.y{color:var(--yellow)}.g{color:var(--green)}.rd{color:var(--lred)}.c{color:var(--cyan)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:24px;align-items:center}
+.sprite{width:100%;max-width:220px;justify-self:center;image-rendering:pixelated}
+.list{display:grid;gap:2px;margin:6px 0}
+.row{all:unset;display:flex;gap:12px;align-items:center;padding:8px 10px;min-height:44px;cursor:pointer;color:var(--white)}
+.row .n{color:var(--yellow);width:2.2em;flex:none}
+.row .t{flex:1}
+.row .m{flex:none;color:var(--gray);text-align:right}
+.row.sel,.row:hover,.row:focus-visible{background:var(--cyan);color:#000}
+.row.sel .dim,.row:hover .dim,.row.sel .n,.row.sel .m,.row:hover .n,.row:hover .m,.row:focus-visible .n,.row:focus-visible .m{color:#000}
+.row.lock{color:var(--dgray);cursor:not-allowed}
+.btn{font:inherit;background:var(--cyan);color:#000;border:0;padding:6px 18px;min-height:44px;box-shadow:7px 7px 0 #000;cursor:pointer}
+.btn:hover,.btn:focus-visible{background:var(--yellow);outline:none}
+.btn:active{transform:translate(4px,4px);box-shadow:3px 3px 0 #000}
+.btn[disabled]{background:var(--dgray);color:var(--gray);cursor:not-allowed}
+.btns{display:flex;flex-wrap:wrap;gap:18px;margin-top:14px}
+.case{display:grid;grid-template-columns:300px minmax(0,1fr);gap:30px}
+.viewer{min-height:330px;white-space:pre-wrap;overflow-wrap:anywhere}
+.viewer .cur{display:inline-block;width:.55em;background:var(--white);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.opts{display:grid;gap:10px;margin:12px 0}
+.opt{all:unset;display:flex;gap:12px;padding:10px 12px;min-height:44px;background:#000088;color:var(--white);cursor:pointer;border:2px solid transparent}
+.opt b{color:var(--yellow);font-weight:400;flex:none}
+.opt:hover,.opt:focus-visible{border-color:var(--yellow)}
+.opt.bad{color:var(--dgray);background:transparent;cursor:not-allowed;text-decoration:line-through}
+.opt.ok{background:var(--green);color:#000}.opt.ok b{color:#000}
+.fb{padding:12px 14px;margin-top:10px;white-space:pre-wrap}
+.fb.bad{background:var(--red);color:var(--white)}
+.fb.ok{background:#000;color:var(--green)}
+.steps{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:10px}
+.steps span{color:var(--dgray)}.steps span.on{color:var(--yellow)}.steps span.done{color:var(--green)}
+.meter{height:18px;background:#000;margin:6px 0 2px}.meter i{display:block;height:100%;background:var(--yellow)}
+.layers{display:grid;gap:4px;margin-top:8px}
+.layers div{padding:4px 10px;background:#000;color:var(--dgray)}
+.layers div.on{background:var(--green);color:#000}
+.boot{background:#000;color:var(--gray);padding:24px;min-height:100vh;white-space:pre-wrap;cursor:pointer}
+.note{font-size:18px;color:var(--gray)}
+@media(max-width:760px){
+  body{font-size:20px}
+  .case,.hero{grid-template-columns:minmax(0,1fr)}
+  .hero .sprite{order:-1;max-width:150px}
+  .viewer{min-height:200px}
+  .status .hide{display:none}
+  .ttl{white-space:normal;width:max-content;max-width:90%;text-align:center;line-height:1}
+  main{padding:24px 10px 22px;gap:26px}
+  .win{box-shadow:6px 6px 0 #000;padding:20px 12px 14px}
+  .case .vw{order:-1}
+  .menubar .mi{display:none}
+  h2{font-size:26px}
+  .btns{gap:12px}.btns .btn{flex:1 1 auto}
+}
+.touch .kb{display:none}
+.sb{all:unset;cursor:pointer;padding:0 4px}
+.sb:focus-visible{outline:2px solid #000}
+@media(prefers-reduced-motion:reduce){.viewer .cur{animation:none}.btn:active{transform:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+{
+const CASES=[
+{id:'ghost',title:'The Ghost Login',site:'Hartwell Foods · Packaging Line 3',topic:'Secure remote access',lvl:'Entry',
+brief:`CASE #1 — THE GHOST LOGIN
+Site: Hartwell Foods, packaging plant
+
+At 2:14 AM the night operator on Line 3 watched the mouse move by itself on the HMI, the touchscreen that runs the line.
+
+The recipe screen opened, scrolled, then closed. Nobody was at the console. The line kept running.
+
+The plant manager wants to know who was in the machine, and how to make sure it never happens again.
+
+Open the evidence on the left. The first two items are free; each one after that costs 5 points.`,
+clues:[
+{name:'HMI event log',txt:`HMI-03 EVENT LOG
+02:13:41  Remote session started  user=vendor  src=203.0.113.45
+02:14:02  Screen opened: RECIPES
+02:17:55  Screen closed: RECIPES
+02:19:10  Remote session ended
+
+203.0.113.45 is an outside internet address. It is not one of the plant's.`},
+{name:'Interview: maintenance lead',txt:`"Our machine vendor supports us through RemoteView. Saves a two-hour drive.
+
+The login? It's on a sticky note inside the cabinet door. Same password since 2019. Every tech they've ever sent knows it, and probably a few who quit."`},
+{name:'Email from the vendor',txt:`From: Support Desk, Apex Packaging Machines
+
+"We checked our records. None of our technicians were connected to Hartwell last night. Our support hours end at 8 PM."`},
+{name:'Firewall rule export',txt:`RULE 14   ALLOW   ANY  ->  HMI-03   TCP 5938   (RemoteView)
+Comment: "temp rule for vendor - 2019"
+
+(TCP 5938 is the port TeamViewer uses; "RemoteView" here is a stand-in.)
+
+Translation: anyone on the internet can reach the HMI's remote-control port. The only thing stopping them is that one shared password.`},
+{name:'Badge reader log',txt:`BUILDING B (warehouse)
+01:58  J. Ortiz (custodial)  ENTER
+02:31  J. Ortiz (custodial)  EXIT
+
+Building B is across the parking lot from the packaging plant.`}
+],
+steps:[
+{k:'Accuse',q:'Who or what moved the mouse?',opts:["A vendor tech was working late and simply forgot to call ahead first", "The custodian slipped over from the warehouse and used the console", "An outsider using the vendor's shared password", "A software glitch made the cursor drift and open screens on its own"],ans:2,
+why:`The log shows a real remote session from an outside address. The vendor says it wasn't them, and the custodian was in another building. Anyone who ever saw that sticky note, or guessed the password, could get in through a port left open to the whole internet.`},
+{k:'Fix',q:'Which control would have stopped this?',opts:["Move RemoteView to a non-standard port and require a 16-character password changed quarterly", "Ban vendor remote support entirely and send a technician for every issue", "Install antivirus on the HMI and scan it nightly for remote-control tools", "Secure remote access: named accounts, MFA, approved and recorded sessions"],ans:3,
+why:`A new password is still shared, still on a note, still exposed to the internet. Banning support hurts uptime. Secure remote access closes the open port and makes every session a named person, using MFA, approved by plant staff, and recorded.`},
+{k:'Pitch',q:'The plant manager asks, "Why should I pay for this?" Best answer:',opts:["\"RemoteView is insecure software, so the safest move is to stop using it and anything like it.\"", "\"We'll broker every session through a DMZ jump host with RBAC, TOTP-based MFA and full session capture.\"", "\"Your vendor still helps fast, but only approved, recorded sessions get in. No more 2 AM surprises.\"", "\"We'll install our newest firewall model, the same one the biggest plants in the region run.\""],ans:2,
+why:`Plant managers buy outcomes. Keeping fast vendor support while removing the 2 AM surprise is a result they can picture. Product names and blame are not.`}
+],
+lesson:`KEY IDEAS
+• Shared, permanent passwords are a door with the key taped to it.
+• Remote access should go through a gateway, never an open port.
+• Named users + MFA + approval + recording = secure remote access.
+• Jump host / DMZ: vendors land in a monitored middle zone, never directly on the HMI.`},
+
+{id:'flat',title:'The Flat Network',site:'Riverbend Bottling · Filler Line',topic:'Network segmentation',lvl:'Entry',
+brief:`CASE #2 — THE FLAT NETWORK
+Site: Riverbend Bottling
+
+Monday 9:40 AM. The filler line's control computer shows a red screen:
+"YOUR FILES ARE ENCRYPTED."
+
+The line is down. Bottles are piling up. The front office says their computers are acting strange too.
+
+How did an office problem reach the plant floor?`,
+clues:[
+{name:'HR mail log',txt:`09:02  Inbox: payroll@riverbend.local
+       From: "Accounts" <billing@quick-invoices.biz>
+       Attachment: Invoice_Q4.zip
+09:03  Attachment opened on HR-PC-07`},
+{name:'Network map',txt:`[ OFFICE PCs ]--+
+[ HR-PC-07  ]--+---[ ONE SWITCH ]---[ FILLER HMI ]
+[ WI-FI     ]--+                 +--[ PLC-01 ]
+
+One network. No firewall between the office and the plant.
+Every device can talk to every other device.`},
+{name:'Ping test from HR-PC-07',txt:`C:\\> ping 10.0.0.50   (PLC-01, filler controller)
+Reply from 10.0.0.50: time=1ms
+Reply from 10.0.0.50: time=1ms
+
+An HR computer should have no reason to reach a machine controller.`},
+{name:'Encryption timeline',txt:`09:03  HR-PC-07         files encrypted
+09:21  ACCT-PC-02       files encrypted
+09:40  FILLER-HMI       files encrypted
+
+The ransomware spread from computer to computer, the same way water spreads across a flat floor.`},
+{name:'Wi-Fi complaint ticket',txt:`Ticket #4471 (last week): "Wi-Fi in the break room is slow again."
+
+Status: open.`}
+],
+steps:[
+{k:'Accuse',q:'What took the filler line down?',opts:["Emailed ransomware spreading across a flat network", "Slow break-room Wi-Fi overloading the switch the filler line shares", "An attacker on the internet hacking the filler HMI directly", "A failing PLC corrupting files on the HMI it reports to"],ans:0,
+why:`The timeline starts with the email at 9:03 and moves machine to machine until it reaches the filler at 9:40. The ping test proves the office could reach the plant. The Wi-Fi ticket was a red herring.`},
+{k:'Fix',q:'What stops the next one from reaching the plant?',opts:["Put the plant on its own VLAN on the same switch so office traffic is kept separate", "Restore from backups; recovery is all that's needed after an attack like this", "Re-image HR-PC-07 and add stronger email filtering for every inbox", "Segmentation: office and plant zones, with a firewall allowing only needed traffic"],ans:3,
+why:`Filtering and backups help, but some email will always get through. A VLAN alone separates traffic, but without a firewall between zones, routed traffic can still cross. Segmentation builds walls: the office lives in one zone, the plant in another, and the firewall between them blocks everything not on an allow-list. One bad click stays in the office.`},
+{k:'Pitch',q:'Best way to explain it to the plant manager:',opts:["\"We'll implement IEC 62443 zones and conduits with a Level 3.5 DMZ and deny-by-default ACLs.\"", "\"One bad email stopped your line today. Segmentation keeps the next one in the office.\"", "\"Segmentation follows the Purdue model, which is the industry's reference architecture.\"", "\"You need a bigger, faster switch so problems in one area can't slow the others down.\""],ans:1,
+why:`The standards are real and worth knowing, but the manager cares about the line running. Connect the fix to the pain they just lived through.`}
+],
+lesson:`KEY IDEAS
+• A "flat" network lets one infection reach everything.
+• Segmentation = zones + firewalls + allow only what's needed.
+• The Purdue model stacks the layers: Levels 0–2 (sensors, PLCs, HMIs), Level 3 site operations, a Level 3.5 DMZ, Levels 4–5 enterprise IT.
+• IEC 62443 calls these "zones and conduits."
+• Real world: Colonial Pipeline (2021). Ransomware hit IT, and the company shut down pipeline operations as a precaution.`},
+
+{id:'stranger',title:'The Stranger on the Wire',site:'Prairie Auto Parts · Stamping Plant',topic:'Asset visibility',lvl:'Entry+',
+brief:`CASE #3 — THE STRANGER ON THE WIRE
+Site: Prairie Auto Parts, stamping plant
+
+The stamping presses have been answering commands slowly for weeks. Today a controller timed out and stopped Press 4.
+
+Maintenance swapped cables. Nothing changed.
+
+Something on this network is not on anyone's list.`,
+clues:[
+{name:'Switch port table',txt:`PORT  DEVICE MAC          LABEL
+ 11   00:1d:9c:..        PLC-PRESS-3
+ 12   00:1d:9c:..        PLC-PRESS-4
+ 14   b8:27:eb:4f:..     ???
+
+The first half of a MAC address identifies the maker. b8:27:eb belongs to Raspberry Pi, a $35 hobby computer.`},
+{name:'Traffic capture, port 14',txt:`Port 14 device  ->  PLC-PRESS-3   Modbus read   x50 per second
+Port 14 device  ->  PLC-PRESS-4   Modbus read   x50 per second
+...a new connection each time, to all 9 press controllers, 24 hours a day.
+
+Old PLCs allow only a few connections and have small processors. This floods both.`},
+{name:'Asset spreadsheet',txt:`"Plant_Assets_FINAL_v3.xlsx"
+Last edited: March 2021
+Devices listed: 41
+
+The switch currently sees 58 devices.`},
+{name:'Interview: plant engineer',txt:`"Yep, that's the energy-monitoring box. A contractor plugged it in for a pilot project last spring. He left the company. I forgot it was even there."`},
+{name:'Change calendar',txt:`Next Tuesday: approved firmware update for PLC-PRESS-7, during planned downtime.
+
+(Already approved and scheduled. Nothing has been installed yet.)`}
+],
+steps:[
+{k:'Accuse',q:'What is slowing the presses?',opts:["A hacker who planted a device on the network to sabotage production", "Side effects from the PLC firmware update on the change calendar", "A forgotten contractor device polling every controller", "Damaged Ethernet cables dropping packets between the presses"],ans:2,
+why:`No villain this time, just a blind spot. A forgotten device has been hammering the controllers for months, and nobody knew it existed. If it had been malicious, nobody would have known that either. The firmware update hasn't happened yet.`},
+{k:'Fix',q:'What prevents the next forgotten device?',opts:["Run a full active network scan monthly to discover and inventory every connected device", "Passive monitoring that keeps a live inventory and flags new devices", "Unplug every unknown device immediately so nothing unapproved stays connected", "Lock every switch port so only devices on the 2021 spreadsheet can connect"],ans:1,
+why:`Spreadsheets go stale. Yanking unknown devices blindly can stop a line. Aggressive scanning can crash old controllers too. Passive OT monitoring just listens to traffic, builds a live inventory, and flags anything new.`},
+{k:'Pitch',q:'Best pitch to the plant manager:',opts:["\"We'll deploy passive sensors on SPAN ports to baseline your Level 1–2 traffic and fingerprint every asset.\"", "\"Our tool does deep packet inspection of every industrial protocol on your plant floor.\"", "\"Your engineer should have tracked that box. We'll make sure your team does better next time.\"", "\"You can't protect what you can't see. You'll get a live map of every device and alerts on new ones.\""],ans:3,
+why:`"You can't protect what you can't see" is the classic way to explain visibility. Point at the outcome, a live map plus alerts, not the technique.`}
+],
+lesson:`KEY IDEAS
+• Asset inventory is step one of OT security.
+• Passive monitoring listens; active scanning can upset fragile devices.
+• A MAC address prefix (OUI) reveals who made a device.`},
+
+{id:'setpoint',title:'The Midnight Setpoint',site:'Cedar Creek Water Treatment',topic:'Monitoring & detection',lvl:'Mid',
+brief:`CASE #4 — THE MIDNIGHT SETPOINT
+Site: Cedar Creek water treatment plant
+
+11:52 PM. A process alarm sounds. The chlorine dosing setpoint has jumped from 2.0 to 20.0 parts per million, ten times the normal setting and far above safe drinking-water limits.
+
+The night operator sets it back within minutes. No harm reached the water.
+
+The process alarm caught it, not security. Find out how it happened.`,
+clues:[
+{name:'SCADA historian (tag changes)',txt:`23:51:58  WRITE register 40012 = 200   (setpoint x10 = 20.0 ppm)
+          source: 10.20.5.77
+
+Nobody on shift made that change.`},
+{name:'Who is 10.20.5.77?',txt:`10.20.5.77 = ENG-WS-OLD, a retired engineering workstation in the back office. Still powered on, still connected.
+
+Remote Desktop: ENABLED
+Security log:
+23:31 - 23:46   1,204 failed logins (user: admin)
+23:47           successful login (user: admin)
+Account lockout after failed logins: NOT CONFIGURED`},
+{name:'Protocol fact sheet',txt:`MODBUS (1979 serial design; TCP version 1999, still everywhere in OT)
+• No passwords.
+• No check on who is asking.
+• Any device that can reach the PLC can read or WRITE values.`},
+{name:'Security monitoring status',txt:`Network intrusion detection: NONE
+After-hours monitoring: NONE
+Alert raised by: process alarm (operator console)
+
+Nobody was watching the network, so the break-in itself raised no alert.`},
+{name:'Shift log',txt:`23:30  Shift change. Day operator M. Lee out, night operator R. Banks in. Handoff normal.`}
+],
+steps:[
+{k:'Accuse',q:'How was the setpoint changed?',opts:["A brute-forced login on an old PC, then a Modbus write the PLC trusted", "The day operator mistyped the setpoint during the 11:30 shift-change handoff", "A PLC firmware bug that corrupts setpoint registers under heavy load at night", "A faulty chlorine sensor that made the controller think the dose was too low"],ans:0,
+why:`Over a thousand failed logins, then a success, then a write from that exact machine four minutes later. Modbus accepted the command because it has no way to check who sent it. The shift change was normal.`},
+{k:'Fix',q:'What would have caught this at 11:31, not 11:52?',opts:["Forward all PLC and workstation logs to the corporate IT SIEM for review each morning", "Replace every PLC with a newer brand that supports encrypted Modbus", "OT intrusion detection, watched 24/7, plus retiring the old PC", "Turn off noisy process alarms so real security alerts stand out"],ans:2,
+why:`Monitoring learns what normal looks like: which machines write to which PLCs, and when. A thousand failed logins and a midnight write from a retired PC stand out right away. Retiring the forgotten workstation closes the door it walked in through. A morning log review would find it hours too late.
+
+Detection catches it; segmentation would have blocked it.`},
+{k:'Pitch',q:'Best pitch to the utility director:',opts:["\"Modbus is an insecure legacy protocol, and your plant is full of it, so you need protection.\"", "\"Your operator got lucky. Monitoring catches the next one in seconds, with records regulators expect.\"", "\"We'll deploy OT-aware IDS with protocol DPI and anomaly baselining, piped straight into our 24/7 SOC.\"", "\"Hackers are targeting water utilities everywhere these days, and you could be next on the list.\""],ans:1,
+why:`For a water utility, public safety and compliance are the stakes. Honest, specific and calm beats a scare.`}
+],
+lesson:`KEY IDEAS
+• Many industrial protocols have no authentication at all.
+• Detection = know normal, alert on abnormal, have humans watching 24/7.
+• In OT, a cyber event can become a safety event.
+• Real world: Oldsmar, FL (2021). A reported remote-access intrusion raised lye levels at a water plant, and an operator caught it.`},
+
+{id:'patch',title:'The Patch That Stopped the Line',site:'Gold Plains Mill · Conveyor Control',topic:'OT change management',lvl:'Mid',
+brief:`CASE #5 — THE PATCH THAT STOPPED THE LINE
+Site: Gold Plains Mill (flour & feed)
+
+Tuesday 10:03 AM. The conveyor control PC rebooted in the middle of a run. The line was down 47 minutes and a batch was scrapped.
+
+Security panicked: "Is this an attack?"
+
+Look closely. Not every incident has a villain.`,
+clues:[
+{name:'Windows event log',txt:`10:02:51  "Restart initiated by Windows Update to finish installing updates."
+10:03:00  System shutdown
+10:09:40  Conveyor HMI service failed to start (version mismatch)`},
+{name:'IT patch policy',txt:`POLICY IT-07: All domain-joined Windows devices auto-install updates Tuesdays at 10:00 AM.
+
+Written for: office laptops and desktops.`},
+{name:'Change ticket, last month',txt:`"Joined CONVEYOR-PC to the corporate domain for easier logins."
+Approved by: IT
+Reviewed by operations: no`},
+{name:'Vendor support note',txt:`"Our HMI software is certified on specific Windows builds only. Test updates before applying them, and install during planned downtime."`},
+{name:'Antivirus alert',txt:`Last week: adware detected and removed on FRONT-DESK-PC. Closed.`}
+],
+steps:[
+{k:'Accuse',q:'What caused the outage?',opts:["Attackers forcing a reboot to hide what they changed on the conveyor PC", "Leftover adware from the front-desk PC spreading to the plant network", "A conveyor motor failure that crashed the PC controlling it", "No attacker: office patch rules hit a plant PC"],ans:3,
+why:`Windows Update rebooted the PC on the office schedule, and the untested update broke the HMI software. The root cause was a process gap: joining the PC to the domain pulled it under office rules nobody reviewed for the plant.`},
+{k:'Fix',q:'What is the right approach?',opts:["OT change management: test patches, install in planned downtime, segment meanwhile", "Remove the PC from the domain, disable updates, and rely on antivirus to keep it safe", "Never patch plant machines again, since uptime matters more than updates", "Replace every plant PC with new hardware that the update can't break"],ans:0,
+why:`Never patching leaves known holes open forever. OT still patches, but on the plant's terms: tested, scheduled, and with extra protections like segmentation while it waits.`},
+{k:'Pitch',q:'Best pitch to the mill manager:',opts:["\"We'll set up a WSUS ring with a staging lab and maintenance-window GPOs for every plant PC.\"", "\"IT made a mistake here, so going forward we'll make sure they stay away from your plant.\"", "\"No surprise reboots. Updates get tested first and go in during your planned downtime.\"", "\"Patching is mandatory under our security policy, so the reboots are a cost of being safe.\""],ans:2,
+why:`It speaks to both of the manager's worries, security and uptime, and doesn't blame anyone. In sales you'll often be the bridge between IT and operations.`}
+],
+lesson:`KEY IDEAS
+• IT ranks Confidentiality, Integrity, Availability. OT flips it: availability and safety first.
+• Patching in OT = test, schedule, and add other protections in the meantime.
+• Many OT incidents are process failures, not attacks.`},
+
+{id:'voice',title:'The Familiar Voice',site:'Riverbend Bottling · Friday 4:45 PM',topic:'AI social engineering + response',lvl:'Boss',
+brief:`CASE #6 — THE FAMILIAR VOICE   [ BOSS CASE ]
+Site: Riverbend Bottling, after the segmentation project
+
+Friday, 4:45 PM. Plant supervisor Tom gets a call. It's Dan from the filler vendor. Tom has known Dan's voice for years.
+
+"Tom, urgent. There's a firmware bug that'll crash your filler tonight. Approve my remote session, and read me the code from your MFA app so I can push the fix."
+
+Tom is halfway to reading the code. You have 30 seconds. Use everything you've learned.`,
+clues:[
+{name:'Caller ID details',txt:`Displayed: APEX PACKAGING SUPPORT
+Actual route: internet calling service, overseas relay
+
+Caller ID can be faked, just like the "From" line on an email.`},
+{name:'Dan\'s public footprint',txt:`YouTube: "Filler Maintenance Tips with Dan," a 22-minute webinar, 2025.
+
+Today's AI tools can clone a voice from as little as a few seconds of clear audio.`},
+{name:'Remote access gateway',txt:`16:44  Session REQUEST  target=FILLER-PLC  requester=unknown device
+       Status: WAITING FOR APPROVAL + MFA
+
+The secure remote access gateway did its job. It's asking a human.`},
+{name:'Vendor\'s real support line',txt:`(Called back on the number on file.)
+
+"Dan's on vacation in Florida this week. And we never ask customers for MFA codes. Ever."`},
+{name:'Real firmware advisory',txt:`Last month: a genuine filler firmware advisory from the vendor.
+Status: PATCHED during planned downtime, 3 weeks ago.
+
+The attacker knew enough to sound believable.`}
+],
+steps:[
+{k:'Accuse',q:'What is really happening?',opts:["A genuine emergency: Dan needs access now before the filler crashes tonight", "An AI voice clone after the session and MFA code", "A wrong number from another plant that also uses Apex filler machines", "A glitch in the vendor's phone system mixing up two different calls"],ans:1,
+why:`A cloned voice from public video, a faked caller ID, Dan on vacation, a "bug" that was already patched, and a request for an MFA code, which no real vendor ever asks for. The technology held. The attacker went after the person.`},
+{k:'Fix',q:'What is the defense?',opts:["Deny the session, then call Dan back on the number he just called from to confirm it was him", "Buy an AI voice-detection product to screen every call the plant gets", "Hang up, delete the request, and keep the whole thing quiet to avoid panic", "Verify by a known number, never share MFA codes, follow the IR plan"],ans:3,
+why:`Defense in depth includes people. A callback on the number on file beats any clone. Calling back the number that just called you doesn't help, since caller ID can be faked. A written incident response plan means Tom knows who to call and what to do at 4:45 on a Friday, and reporting the attempt warns everyone else.`},
+{k:'Pitch',q:'Best pitch to Riverbend\'s leadership:',opts:["\"Your gateway stopped this one. Now we train your people and write the playbook, so calls get a callback.\"", "\"We'll roll out vishing simulations, out-of-band verification SOPs and an IR runbook with a full RACI matrix.\"", "\"AI is making attacks unstoppable, so the only safe choice is to lock everything down right now.\"", "\"Ban personal and vendor phone calls on the plant floor so nobody can be talked into anything.\""],ans:0,
+why:`Point to what's already working, then sell the next layer. Fear-based pitches lose trust; showing progress builds it.`}
+],
+lesson:`KEY IDEAS
+• AI makes phishing and voice scams far more convincing.
+• Out-of-band verification: call back on a number you already trust.
+• An incident response plan is a defensive layer too. Practice it with tabletop exercises.
+• Frameworks buyers mention: NIST CSF, NIST SP 800-82, IEC 62443.
+• Defense in depth: remote access → segmentation → visibility → monitoring → change control → people.`}
+];
+
+const PEN=[20,15,10], FREE=2, CLUE_COST=5, BOSS_NEED=3;
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const touch=matchMedia('(hover: none)').matches;if(touch)document.documentElement.classList.add('touch');
+const narrow=()=>matchMedia('(max-width: 760px)').matches;
+let best={}; try{best=JSON.parse(localStorage.getItem('pfd-best')||'{}')||{}}catch(e){best={}}
+const saveBest=()=>{try{localStorage.setItem('pfd-best',JSON.stringify(best))}catch(e){}};
+const bestOf=id=>{const v=Number(best[id]);return Number.isFinite(v)?v:null};
+const solvedCount=()=>CASES.filter(c=>bestOf(c.id)!==null).length;
+const total=()=>CASES.reduce((a,c)=>a+(bestOf(c.id)||0),0);
+const rank=p=>p>=90?'Senior Analyst':p>=75?'Analyst':p>=55?'Junior Analyst':'Trainee';
+const locked=i=>CASES[i].lvl==='Boss'&&solvedCount()<BOSS_NEED;
+const pad=n=>String(n).padStart(3,'0');
+
+let S={screen:'boot',sel:0,ci:0,view:-1,opened:new Set(),score:100,stage:0,tried:new Set(),right:false,sound:true};
+
+let ac=null;
+function beep(f=660,d=.06){if(!S.sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.value=.04;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+
+const menubar=()=>`<div class="menubar"><span class="mi"><span class="k">F</span>ile</span><span class="mi"><span class="k">C</span>ases</span><span class="mi"><span class="k">H</span>elp</span><span class="r">PLANT FLOOR DETECTIVE v1.0</span></div>`;
+function status(extra){return `<div class="status"><span class="kb"><span class="k">ESC</span> Back</span><span class="hide kb"><span class="k">↑↓</span> Select</span><span class="hide kb"><span class="k">ENTER</span> Open</span><button class="sb" data-go="sound"><span class="k kb">M</span> Sound ${S.sound?'ON':'OFF'}</button><span class="r">${extra||'TOTAL: '+pad(total())}</span></div>`}
+
+const SPRITE=["....KKKKKKK.....","...KKKKKKKKK....","...KRRRRRRRK....",".KKKKKKKKKKKKK..","....SSSSSSS.....","....SKSSSKS.....","....SSSSSSS.....","....SSKKKSS.....",".....SSSSS......","...BBBWWWBBB....","..BBBBBWBBBBB...","..BBBBBWBBBBBSS.","..BB.BBWBB.BB...","..SS.BBBBB......",".....BBBBB......",".....BB.BB......",".....KK.KK......"];
+const COL={K:'#000000',R:'#aa0000',S:'#ffaa77',B:'#aa5500',W:'#ffffff'};
+function sprite(){let r='';SPRITE.forEach((row,y)=>[...row].forEach((ch,x)=>{if(COL[ch])r+=`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${COL[ch]}"/>`}));
+r+=`<rect x="13.5" y="11.5" width="1" height="2" fill="#555"/><circle cx="15" cy="10" r="1.7" fill="#55ffff" fill-opacity=".35" stroke="#ffff55" stroke-width=".6"/>`;
+return `<svg class="sprite" viewBox="-0.5 -0.5 18 18" role="img" aria-label="Pixel detective with magnifying glass" shape-rendering="crispEdges">${r}</svg>`}
+
+function renderBoot(){
+  app.innerHTML=`<div class="boot" id="boot"></div>`;
+  const lines=['OT-DOS Version 6.22','HIMEM is testing extended memory... done.','Loading PLANT.SYS ............ OK','Loading EVIDENCE.DRV ......... OK','','C:\\> CD CASES','C:\\CASES> DETECT.EXE','',(touch?'Tap anywhere':'Press any key')+' to begin...'];
+  const el=$('#boot');
+  if(reduce){el.textContent=lines.join('\n');return}
+  let i=0;S.bootT=setInterval(()=>{if(i>=lines.length){clearInterval(S.bootT);return}el.textContent+=(i?'\n':'')+lines[i++]},170);
+}
+
+function renderMenu(){
+  const pct=Math.round(total()/(CASES.length));
+  const rows=CASES.map((c,i)=>{const b=bestOf(c.id),lk=locked(i);
+    const m=lk?`LOCKED · solve ${BOSS_NEED}`:b!==null?`<span class="g">SOLVED ${pad(b)}</span>`:c.lvl;
+    return `<button class="row${i===S.sel?' sel':''}${lk?' lock':''}" data-case="${i}" id="row${i}"><span class="n">#${i+1}</span><span class="t">${c.title}<br><span class="dim" style="font-size:18px">${c.topic}</span></span><span class="m">${m}</span></button>`}).join('');
+  app.innerHTML=menubar()+`<main>
+  <div class="win"><span class="ttl">[ WELCOME ]</span><div class="hero"><div>
+    <h1>Plant Floor<br>Detective</h1>
+    <p style="margin-top:14px">You're the new <span class="y">OT security analyst</span>. Factories, mills and water plants call when something goes wrong on the plant floor.</p>
+    <p>Each case: <span class="c">investigate</span> the evidence → <span class="c">accuse</span> the root cause → pick the <span class="c">fix</span> → <span class="c">pitch</span> it to the customer.</p>
+  </div>${sprite()}</div></div>
+  <div class="win"><span class="ttl">[ CASE FILES ]</span><div class="list" role="list">${rows}</div>
+    <div class="meter" aria-label="Career progress"><i style="width:${pct}%"></i></div>
+    <p class="dim">Career score ${pad(total())} / 600 · Rank: <span class="y">${solvedCount()?rank(pct):'Unranked'}</span> · ${solvedCount()}/${CASES.length} solved</p>
+    <div class="btns"><button class="btn" data-go="help">How to play</button>${solvedCount()?'<button class="btn" data-go="reset">Reset progress</button>':''}</div>
+  </div>
+  <p class="note">Fictional training scenarios. Companies, people and incidents are invented. Concepts follow common OT security practice.</p>
+  </main>`+status();
+}
+
+function renderHelp(){
+  app.innerHTML=menubar()+`<main><div class="win"><span class="ttl">[ HOW TO PLAY ]</span>
+  <h2>Detective's handbook</h2>
+  <p>1. Read the briefing. Open evidence from the list (tap, or keys <span class="y">1–5</span>). The first ${FREE} are free; each one after that costs ${CLUE_COST} points. Watch for red herrings.</p>
+  <p>2. Tap <span class="y">Make accusation</span> (or press A). Answer three questions by tapping, or with keys <span class="y">A–D</span>:</p>
+  <p>&nbsp;&nbsp;Accuse the root cause (wrong: −${PEN[0]})<br>&nbsp;&nbsp;Choose the fix (wrong: −${PEN[1]})<br>&nbsp;&nbsp;Pitch it to the customer (wrong: −${PEN[2]})</p>
+  <p>3. Each case starts at 100. Your best score per case is saved in this browser. The boss case unlocks after ${BOSS_NEED} solves.</p>
+  <p class="dim">The pitch step trains the sales half of the job: turning a technical fix into a reason to buy.</p>
+  <div class="btns"><button class="btn" data-go="menu">Back to case files</button></div></div></main>`+status();
+}
+
+function renderCase(){
+  const c=CASES[S.ci];
+  const ev=[`<button class="row${S.view===-1?' sel':''}" data-view="-1"><span class="n">0</span><span class="t">Case briefing</span><span class="m">·</span></button>`]
+   .concat(c.clues.map((k,i)=>{const o=S.opened.has(i);const cost=o?'<span class="g">✓</span>':(S.opened.size<FREE?'free':'−'+CLUE_COST);
+     return `<button class="row${S.view===i?' sel':''}" data-view="${i}"><span class="n">${i+1}</span><span class="t">${o?'':'▓ '}${k.name}</span><span class="m">${cost}</span></button>`})).join('');
+  app.innerHTML=menubar()+`<main>
+  <div class="case">
+    <div class="win"><span class="ttl">[ EVIDENCE ]</span><div class="list">${ev}</div>
+      <p class="dim" style="margin-top:10px">Case score: <span class="y">${pad(S.score)}</span></p>
+      <div class="btns"><button class="btn" data-go="accuse">Make accusation<span class="kb"> (A)</span></button><button class="btn" data-go="menu">Case files</button></div></div>
+    <div class="win vw"><span class="ttl">[ ${S.view===-1?'BRIEFING':'EVIDENCE #'+(S.view+1)} ]</span><div class="viewer" id="tw"></div></div>
+  </div></main>`+status(`CASE #${S.ci+1} · ${c.site} · SCORE ${pad(S.score)}`);
+  const txt=S.view===-1?c.brief:c.clues[S.view].txt;
+  typeInto($('#tw'),txt);
+}
+
+function typeInto(el,txt){
+  clearInterval(S.tw);
+  if(reduce){el.textContent=txt;return}
+  let i=0;const span=document.createElement('span'),cur=document.createElement('span');cur.className='cur';cur.textContent=' ';
+  el.textContent='';el.append(span,cur);
+  S.tw=setInterval(()=>{i=Math.min(txt.length,i+3);span.textContent=txt.slice(0,i);if(i>=txt.length)clearInterval(S.tw)},12);
+  el.onclick=()=>{clearInterval(S.tw);span.textContent=txt};
+}
+
+function renderStage(){
+  const c=CASES[S.ci],st=c.steps[S.stage],L='ABCD';
+  const steps=c.steps.map((s,i)=>`<span class="${i<S.stage?'done':i===S.stage?'on':''}">${i<S.stage?'✓':'›'} ${s.k}</span>`).join('');
+  const opts=st.opts.map((o,i)=>{const cls=S.right&&i===st.ans?' ok':S.tried.has(i)?' bad':'';
+    return `<button class="opt${cls}" data-opt="${i}" ${S.tried.has(i)||S.right?'aria-disabled="true"':''}><b>${L[i]})</b><span>${o}</span></button>`}).join('');
+  let fb='';
+  if(S.right)fb=`<div class="fb ok">CORRECT.\n\n${st.why}</div><div class="btns"><button class="btn" data-go="next" id="nextbtn">${S.stage<2?'Continue':'Close the case'}<span class="kb"> (ENTER)</span></button></div>`;
+  else if(S.lastWrong!=null)fb=`<div class="fb bad">NOT QUITE. −${PEN[S.stage]} points. Review the evidence or try again.</div>`;
+  app.innerHTML=menubar()+`<main><div class="win"><span class="ttl">[ CASE #${S.ci+1} ]</span>
+    <p class="dim" style="margin:0 0 6px">${c.title}</p><div class="steps">${steps}</div>
+    <h2>${st.q}</h2><div class="opts">${opts}</div>${fb}
+    ${S.right?'':'<div class="btns"><button class="btn" data-go="evidence">Back to evidence</button></div>'}
+  </div></main>`+status(`CASE SCORE ${pad(S.score)}`);
+  if(S.right)$('#nextbtn').focus();
+}
+
+function renderDone(){
+  const c=CASES[S.ci],prev=S.prevBest,isBest=S.isBest;
+  const next=CASES.findIndex((x,i)=>i>S.ci&&!locked(i));
+  const layers=CASES.map(x=>`<div class="${bestOf(x.id)!==null?'on':''}">${bestOf(x.id)!==null?'■':'□'} ${x.topic}</div>`).join('');
+  app.innerHTML=menubar()+`<main>
+  <div class="win"><span class="ttl">[ CASE CLOSED ]</span>
+    <h1>${S.score>=90?'Brilliant work.':S.score>=70?'Case solved.':'Solved, barely.'}</h1>
+    <p style="margin-top:12px">Score: <span class="y">${pad(S.score)}</span> · Rank: <span class="y">${rank(S.score)}</span>${isBest?' · <span class="g">NEW BEST</span>':' · best '+pad(prev)}</p>
+    <p class="dim">Evidence opened: ${S.opened.size}/${c.clues.length}</p>
+  </div>
+  <div class="win cy"><span class="ttl">[ DEBRIEF ]</span><div style="white-space:pre-wrap">${c.lesson}</div></div>
+  <div class="win"><span class="ttl">[ DEFENSE IN DEPTH ]</span><p class="dim">Each solved case lights up one layer.</p><div class="layers">${layers}</div>
+    <div class="btns">${next>-1?`<button class="btn" data-next="${next}" id="nextcase">Next case<span class="kb"> (ENTER)</span></button>`:''}<button class="btn" data-go="menu">Case files<span class="kb"> (ESC)</span></button><button class="btn" data-replay="${S.ci}">Replay</button></div></div>
+  </main>`+status();
+  const n=$('#nextcase');if(n)n.focus();
+}
+
+function render(){clearInterval(S.tw);({boot:renderBoot,menu:renderMenu,help:renderHelp,case:renderCase,stage:renderStage,done:renderDone})[S.screen]();window.scrollTo(0,0)}
+
+function openCase(i){if(locked(i)){beep(160,.15);return}
+  S.ci=i;S.view=-1;S.opened=new Set();S.score=100;S.stage=0;S.tried=new Set();S.right=false;S.lastWrong=null;S.screen='case';beep(880);render()}
+function view(i){
+  if(i>=0&&!S.opened.has(i)){if(S.opened.size>=FREE)S.score=Math.max(0,S.score-CLUE_COST);S.opened.add(i)}
+  S.view=i;beep(520,.04);renderCase();if(narrow()){const w=document.querySelector('.vw');if(w&&w.scrollIntoView)w.scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'})}}
+function choose(i){
+  const st=CASES[S.ci].steps[S.stage];if(S.right||S.tried.has(i)||i>=st.opts.length)return;
+  if(i===st.ans){S.right=true;S.lastWrong=null;beep(990,.08);setTimeout(()=>beep(1320,.1),90)}
+  else{S.tried.add(i);S.lastWrong=i;S.score=Math.max(0,S.score-PEN[S.stage]);beep(140,.2)}
+  renderStage();const f=document.querySelector('.fb');if(f&&f.scrollIntoView)f.scrollIntoView({block:'nearest',behavior:reduce?'auto':'smooth'})}
+function nextStage(){if(S.stage<2){S.stage++;S.tried=new Set();S.right=false;S.lastWrong=null;S.screen='stage';beep(700);render()}else{const id=CASES[S.ci].id;S.prevBest=bestOf(id);S.isBest=S.prevBest===null||S.score>S.prevBest;if(S.isBest){best[id]=S.score;saveBest()}S.screen='done';beep(1040,.15);render()}}
+function go(where){
+  if(where==='menu'){S.screen='menu'}
+  else if(where==='help'){S.screen='help'}
+  else if(where==='sound'){S.sound=!S.sound;const b=document.querySelector('.sb');if(b)b.lastChild.textContent=' Sound '+(S.sound?'ON':'OFF');beep();return}
+  else if(where==='accuse'){S.screen='stage'}
+  else if(where==='evidence'){S.screen='case'}
+  else if(where==='next'){nextStage();return}
+  else if(where==='reset'){if(!S.armReset){S.armReset=true;const b=document.querySelector('[data-go="reset"]');if(b)b.textContent='Click again to erase all scores';beep(300,.1);return}
+    S.armReset=false;best={};saveBest();S.sel=0;S.screen='menu'}
+  beep(600,.04);render()}
+
+app.addEventListener('click',e=>{
+  if(S.screen==='boot'){clearInterval(S.bootT);S.screen='menu';beep();render();return}
+  const t=e.target.closest('[data-case],[data-view],[data-opt],[data-go],[data-next],[data-replay]');if(!t)return;
+  if(t.dataset.case!=null){S.sel=+t.dataset.case;openCase(S.sel)}
+  else if(t.dataset.view!=null)view(+t.dataset.view);
+  else if(t.dataset.opt!=null)choose(+t.dataset.opt);
+  else if(t.dataset.go)go(t.dataset.go);
+  else if(t.dataset.next!=null){S.sel=+t.dataset.next;openCase(S.sel)}
+  else if(t.dataset.replay!=null)openCase(+t.dataset.replay);
+});
+
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+  S.armReset=false;
+  const k=e.key;
+  if(S.screen==='boot'){clearInterval(S.bootT);S.screen='menu';beep();render();return}
+  if(k==='m'||k==='M'){S.sound=!S.sound;render();return}
+  if(k==='Escape'){if(S.screen==='stage')go('evidence');else if(S.screen!=='menu')go('menu');return}
+  if(S.screen==='menu'){
+    if(k==='ArrowDown'||k==='ArrowUp'){e.preventDefault();S.sel=(S.sel+(k==='ArrowDown'?1:CASES.length-1))%CASES.length;beep(440,.03);renderMenu();$('#row'+S.sel).focus()}
+    else if(k==='Enter'&&!document.activeElement.matches('button')){openCase(S.sel)}
+    else if(/^[1-6]$/.test(k))openCase(+k-1);
+  }else if(S.screen==='case'){
+    if(/^[0-5]$/.test(k))view(+k-1);
+    else if(k==='a'||k==='A')go('accuse');
+    else if(k==='ArrowDown'||k==='ArrowUp'){e.preventDefault();const rows=[...document.querySelectorAll('[data-view]')];let i=rows.indexOf(document.activeElement);if(i<0)i=S.view+1;i=(i+(k==='ArrowDown'?1:rows.length-1))%rows.length;rows[i].focus();beep(440,.03)}
+  }else if(S.screen==='stage'){
+    const i='abcd'.indexOf(k.toLowerCase());
+    if(i>-1&&!S.right)choose(i);
+    else if(k==='Enter'&&S.right&&document.activeElement.id!=='nextbtn'){e.preventDefault();nextStage()}
+  }
+});
+
+render();
+}
+</script>
+</body>
+</html>
