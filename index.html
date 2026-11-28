@@ -62,6 +62,17 @@ p{margin:0 0 10px}
 .opt:hover,.opt:focus-visible{border-color:var(--yellow)}
 .opt.bad{color:var(--dgray);background:transparent;cursor:not-allowed;text-decoration:line-through}
 .opt.ok{background:var(--green);color:#000}.opt.ok b{color:#000}
+.chh{color:var(--cyan);padding:14px 10px 4px;border-bottom:2px solid var(--cyan);margin-bottom:4px}
+.lines .opt{background:#000;color:#dddddd}
+.lines .opt span{white-space:pre-wrap;overflow-wrap:anywhere}
+.opt.on{border-color:var(--cyan);background:#0000cc}
+.opt.miss{border-color:var(--lred)}
+.seqs{display:grid;gap:4px;margin:10px 0}
+.seq{padding:6px 10px;background:#000;color:var(--green)}
+.seq b{font-weight:400;color:var(--yellow)}
+.seq.empty{color:var(--dgray)}
+.btn[disabled]:hover{background:var(--dgray)}
+#clock.rd{color:var(--red)}
 .fb{padding:12px 14px;margin-top:10px;white-space:pre-wrap}
 .fb.bad{background:var(--red);color:var(--white)}
 .fb.ok{background:#000;color:var(--green)}
@@ -86,6 +97,7 @@ p{margin:0 0 10px}
   .menubar .mi{display:none}
   h2{font-size:26px}
   .btns{gap:12px}.btns .btn{flex:1 1 auto}
+  .lines .opt{font-size:16px;padding:10px 8px;gap:8px}
 }
 .touch .kb{display:none}
 .sb{all:unset;cursor:pointer;padding:0 4px}
@@ -368,10 +380,354 @@ lesson:`KEY IDEAS
 • Out-of-band verification: call back on a number you already trust.
 • An incident response plan is a defensive layer too. Practice it with tabletop exercises.
 • Frameworks buyers mention: NIST CSF, NIST SP 800-82, IEC 62443.
-• Defense in depth: remote access → segmentation → visibility → monitoring → change control → people.`}
+• Defense in depth: remote access → segmentation → visibility → monitoring → change control → people.`},
+
+{id:'discovery',ch:2,title:'The Discovery Call',site:'Lone Elm Snacks · First meeting',topic:'Sales discovery',lvl:'Analyst',budget:3,
+brief:`CASE #7 — THE DISCOVERY CALL
+Site: Lone Elm Snacks, chip and pretzel plant
+
+No incident this time. You've landed a 30-minute meeting with the plant manager, Dana Ruiz. She agreed because a competitor's plant was shut down by ransomware last month.
+
+She hasn't said what she wants. Your job is to understand her world before you suggest anything.
+
+CHAPTER 2 RULE: clue budget. You can open only 3 of the 5 clues. Choose carefully.`,
+clues:[
+{name:'Her profile page',txt:`Dana Ruiz, Plant Manager (3 years)
+Previously: maintenance manager at the same plant.
+Posts about: line uptime, OEE (overall equipment effectiveness), training new operators.`},
+{name:'Her reply email',txt:`"We have a firewall. Corporate IT handles security. Honestly, I just want to know if I should be worried, and what it would cost me if something happened."`},
+{name:'Org chart',txt:`Corporate IT: at headquarters, 300 miles away. 4 people, mostly help desk.
+On site: 1 controls engineer, 6 maintenance techs.
+Nobody on site has "security" in their job description.`},
+{name:'Industry news',txt:`Trade paper: a snack-food maker's plants sat idle for six days after ransomware spread from its office network.
+
+(A fictional story, but a very common pattern.)`},
+{name:'Tip from her assistant',txt:`"She's a big golf fan. Bring that up and she'll talk for an hour."`}
+],
+steps:[
+{k:'Discover',type:'multi',q:'Pick the 3 best questions to open the meeting.',opts:[
+`"What would an hour of downtime on your main line cost?"`,
+`"Did you know most plants are vulnerable to ransomware today?"`,
+`"Who gets the call at 2 AM if a line controller stops?"`,
+`"Can I show you a quick demo of our monitoring platform?"`,
+`"How do your equipment vendors connect in for support?"`,
+`"Which firewall brand does your corporate IT team use?"`],ans:[0,2,4],
+why:`Good discovery is about her world: what downtime costs, who responds, and how outsiders get in. Scare statistics and demos are pitching, not listening. The firewall brand is a question she can't answer and doesn't care about.`},
+{k:'Read',q:'From what you learned, what is the real gap?',opts:[
+`Her controls engineer needs better training on how to configure firewall settings`,
+`She needs a newer firewall model installed at the plant`,
+`The plant's budget is too small for any real security work`,
+`Nobody on site owns plant security; everyone assumes the firewall covers it`],ans:3,
+why:`Her email and the org chart tell the story: security "belongs" to an IT team 300 miles away that mostly runs a help desk, and nobody at the plant owns it. That's a people-and-process gap, not a product gap.`},
+{k:'Propose',q:'What do you propose as the first step?',opts:[
+`A full replacement of the plant network this quarter, done in one big project`,
+`An OT assessment: walk the floor, list assets, map remote access, rank risks`,
+`A free trial of monitoring software that her controls engineer installs alone`,
+`A security-awareness poster campaign for everyone working on the plant floor`],ans:1,
+why:`An assessment is the usual first sale in OT security. It's small and low-risk, and it gives her a prioritized list in plain language. A rip-and-replace scares buyers off; a trial dumps work on an engineer who already has too much.`},
+{k:'Objection',q:`Dana: "IT already handles security. Why do I need you?"`,opts:[
+`"IT protects the office. Your lines need OT expertise, and we work alongside IT."`,
+`"We hold more security certifications than most corporate IT departments do."`,
+`"Honestly, your IT team probably doesn't understand plant equipment at all."`,
+`"Most IT teams miss a lot of things, and you can never be too careful with security."`],ans:0,
+why:`Never attack the customer's IT team; you'll need them as allies. Show the gap (office vs. plant floor), then position yourself as a partner to IT.`}
+],
+lesson:`KEY IDEAS
+• Discovery first: ask about the cost of downtime, who responds, and how outsiders connect.
+• Listen for gaps in ownership, not just gaps in technology.
+• The first sale is often an assessment: small, low-risk, and it builds trust.
+• Ask who else must say yes (corporate IT, finance) before proposing.
+• Partner with IT. Never trash the customer's team.`},
+
+{id:'rule',ch:2,title:'The Rule That Allowed Everything',site:'Red Mesa Aggregates · Quarry',topic:'Firewall rule review',lvl:'Analyst',budget:3,
+brief:`CASE #8 — THE RULE THAT ALLOWED EVERYTHING
+Site: Red Mesa Aggregates, quarry and crushing plant
+
+An audit flagged the firewall between the quarry office and the crusher control network. The operations manager says, "It's been fine for years."
+
+Your job: find the dangerous rule, figure out how it got there, and fix it without stopping the crushers.
+
+Clue budget: 3.`,
+clues:[
+{name:'Audit finding',txt:`Finding 4 (HIGH): An overly permissive rule allows traffic from any source into the Level 1 control network (PLCs).`},
+{name:'Change log',txt:`2023-06-14  Rule 3 added by: contractor (PLC integration)
+            Comment: "temp - troubleshooting PLC comms, remove after"
+            Removed: never`},
+{name:'Interview: controls tech',txt:`"The historian reads tags from the HMI, and the HMI talks to the PLCs. That's all that should be talking down there. Office folks just look at reports on the historian."`},
+{name:'How firewalls read rules',txt:`Most firewalls check rules from the top down and stop at the FIRST match.
+A broad ALLOW above the final DENY wins every time.`},
+{name:'Firewall health',txt:`CPU: 12%   Memory: 40%   Firmware: current
+Uptime: 412 days. No hardware alarms.`}
+],
+steps:[
+{k:'Find',type:'pick',q:'Tap the rule that lets any office PC reach the crusher PLCs.',lines:[
+`1  ALLOW  HMI 10.50.0.10      -> PLCs 10.50.1.0/24  TCP 44818`,
+`2  ALLOW  HIST 172.16.0.5     -> HMI 10.50.0.10     TCP 443`,
+`3  ALLOW  ANY                 -> PLCs 10.50.1.0/24  ANY`,
+`4  ALLOW  OFFICE 10.1.0.0/16  -> HIST 172.16.0.5    TCP 443`,
+`5  DENY   ANY                 -> ANY                ANY`],ans:2,
+why:`Rule 3 allows ANY source on ANY port into the PLC network. Because firewalls stop at the first match, rule 3 wins before the final DENY can block anything. (TCP 44818 is EtherNet/IP, a common PLC protocol.)`},
+{k:'Accuse',q:'How did rule 3 most likely get there?',opts:[
+`The PLC vendor requires it for the controllers to work normally`,
+`A temporary troubleshooting rule that nobody ever removed`,
+`Attackers added it after breaking into the firewall last year`,
+`The firewall auto-creates open rules whenever a new device joins`],ans:1,
+why:`The change log says it all: "temp... remove after," added by a contractor in 2023, never removed. Forgotten temporary rules are one of the most common firewall problems.`},
+{k:'Fix',q:'What is the safest fix?',opts:[
+`Replace rule 3 with narrow rules for needed traffic, test it in a maintenance window`,
+`Delete rule 3 tonight without telling operations, since it was never supposed to exist`,
+`Move rule 3 below the DENY rule so it quietly stops matching anything at all`,
+`Leave rule 3 alone, because the firewall still blocks traffic from the internet`],ans:0,
+why:`Something may now depend on that rule, so log rule 3's hits first to see what really uses it, replace it with narrow rules for that traffic, test during planned downtime, and set a schedule to review rules. Deleting or burying it without checking risks stopping the crushers.`},
+{k:'Objection',q:`Ops manager: "Nothing bad has happened in three years. Why touch it?"`,opts:[
+`"It's industry best practice, and best practice is never optional for anyone."`,
+`"Honestly, attackers are probably already inside your network right now."`,
+`"Not that you know of. Any infected office PC can reach your crushers today."`,
+`"That rule is old, and old firewall rules are always a security problem."`],ans:2,
+why:`"Nothing has happened" usually means "nothing we noticed." Make the risk concrete (one infected office PC can reach the crushers) and keep the fix small.`}
+],
+lesson:`KEY IDEAS
+• Firewalls usually read top-down; the first matching rule wins.
+• ANY/ANY rules into control networks are a red flag.
+• "Temporary" rules need an owner and an expiry date.
+• Least privilege: allow only the specific traffic the process needs, and review rules on a schedule.`},
+
+{id:'airgap',ch:2,title:'The Air-Gap Myth',site:'Northgate Power Co-op · Substation 2',topic:'Removable media',lvl:'Analyst',budget:3,
+brief:`CASE #9 — THE AIR-GAP MYTH
+Site: Northgate Power Co-op, Substation 2
+
+The substation's control network is "air-gapped": no connection to the internet or the office.
+
+But the substation HMI keeps freezing, and a technician found a program running that nobody recognizes.
+
+How does malware reach a network that isn't connected to anything? Clue budget: 3.`,
+clues:[
+{name:'Network diagram',txt:`[ HMI-SUB2 ]---[ SWITCH ]---[ RELAYS / RTU ]
+
+No links to the office, the internet, or wireless. Confirmed by a site walk.`},
+{name:'Interview: relay contractor',txt:`"I brought the new relay settings on my thumb drive on the 3rd. Same drive I use at every site, and on my home laptop."`},
+{name:'Antivirus status',txt:`HMI-SUB2 antivirus definitions: last updated 2 years ago.
+(No network connection, so updates were never copied over.)`},
+{name:'HMI event log',txt:`03-02 21:40  UPS on battery 4 sec (power blip)
+03-03 10:12  USB storage mounted: USB DISK 32GB
+03-03 10:13  setup.exe started by user: tech
+03-03 10:14  New service installed: "updsvc"
+03-03 10:15  USB storage removed`},
+{name:'Weather report',txt:`03-02: thunderstorms, lightning in the area. Brief power blip at the substation.`}
+],
+steps:[
+{k:'Find',type:'pick',q:'Tap the log line where the malware first ran.',lines:[
+`03-02 21:40  UPS on battery 4 sec (power blip)`,
+`03-03 10:12  USB storage mounted: USB DISK 32GB`,
+`03-03 10:13  setup.exe started by user: tech`,
+`03-03 10:14  New service installed: "updsvc"`,
+`03-03 10:15  USB storage removed`],ans:2,
+why:`Plugging in the drive just mounts it. The malware ran when setup.exe started at 10:13. A minute later it installed itself as a service so it would survive reboots, which is called persistence. The contractor brought settings files, not an installer, so setup.exe is the outsider.`},
+{k:'Accuse',q:'How did malware reach an "air-gapped" network?',opts:[
+`On a contractor's USB drive that also travels to other sites`,
+`Through a power surge during the storm the night before`,
+`Over a hidden wireless chip built into the HMI computer`,
+`Through the office network, since every air gap leaks somehow`],ans:0,
+why:`An air gap blocks network connections, but people, laptops and USB drives still walk across it. A drive used at many sites and on a home laptop is a perfect carrier.`},
+{k:'Fix',q:'What is the right control?',opts:[
+`Glue every USB port shut on every machine in every substation`,
+`Removable-media rules: scan at a kiosk, use co-op drives only`,
+`Connect the substation to the internet so antivirus can update`,
+`Ban outside contractors from all substations from now on`],ans:1,
+why:`Contractors and USB drives are part of normal work, so control them: scan every drive at a dedicated kiosk first, use drives the co-op owns, and block unknown devices. Gluing ports or banning contractors breaks maintenance, and connecting to the internet removes the air gap.`},
+{k:'Objection',q:`Co-op manager: "We're air-gapped. We don't need security out there."`,opts:[
+`"Air gaps don't really exist anymore. Everything is connected somehow, always."`,
+`"Stuxnet proved years ago that an air gap is completely useless."`,
+`"Every utility your size has already moved far beyond air gaps."`,
+`"The air gap stops network attacks. This one walked in on a USB drive."`],ans:3,
+why:`Agree with what's true (the air gap does block network attacks), then point to the evidence in front of them. Overclaims like "air gaps are useless" cost you credibility.`}
+],
+lesson:`KEY IDEAS
+• Air gaps are crossed by USB drives, laptops and vendors.
+• Stuxnet (discovered 2010) is the famous example: it reached an isolated nuclear facility, widely believed to be via USB.
+• Isolated systems often run years-old antivirus, so prevention at the door matters more.
+• Controls: scanning kiosks, organization-owned media, device blocking.
+• Utilities: NERC CIP also has rules for removable media and transient devices.`},
+
+{id:'wifi',ch:2,title:'The Warehouse Hotspot',site:'Crossroads Distribution · DC 4',topic:'Wireless security',lvl:'Senior',budget:3,
+brief:`CASE #10 — THE WAREHOUSE HOTSPOT
+Site: Crossroads Distribution, warehouse DC 4
+
+Since Tuesday, handheld barcode scanners near the loading docks keep dropping off the inventory system, then reconnecting.
+
+The night supervisor thinks the Wi-Fi is "just bad." Your wireless survey says something else.
+
+Clue budget: 3. Two clues are red herrings.`,
+clues:[
+{name:'Wi-Fi survey at dock 7',txt:`SSID       BSSID          CH   SIGNAL   SECURITY
+XDC-Ops    00:3a:7d:..12  36   -61 dBm  WPA2-Personal
+XDC-Ops    00:3a:7d:..14  149  -58 dBm  WPA2-Personal
+XDC-Ops    7c:10:c9:..9e  6    -35 dBm  WPA2-Personal
+XDC-Guest  00:3a:7d:..13  1    -63 dBm  Open + portal
+DIRECT-PRN 9c:b6:54:..01  11   -70 dBm  WPA2-Personal
+
+All company access points have hardware addresses (BSSIDs) starting 00:3a:7d.`},
+{name:'Scanner Wi-Fi policy',txt:`All 140 scanners share one WPA2 password.
+Last changed: 4 years ago.
+Also written on the break-room whiteboard "for new hires."`},
+{name:'Dock schedule',txt:`Dock 7, Tue–Thu: a contract carrier's box truck parked 2–4 hours each night. The driver stays in the cab.`},
+{name:'Break-room microwave',txt:`Facilities note: microwave ovens can interfere with 2.4 GHz Wi-Fi while running. The break room is 200 feet from dock 7.`},
+{name:'Help desk tickets',txt:`14 tickets this week: "scanner connects, then can't reach the inventory system." All near docks 5–8.`}
+],
+steps:[
+{k:'Find',type:'pick',q:'Tap the access point impersonating the company network.',lines:[
+`XDC-Ops    00:3a:7d:..12  ch 36   -61 dBm`,
+`XDC-Ops    00:3a:7d:..14  ch 149  -58 dBm`,
+`XDC-Guest  00:3a:7d:..13  ch 1    -63 dBm`,
+`DIRECT-PRN 9c:b6:54:..01  ch 11   -70 dBm`,
+`XDC-Ops    7c:10:c9:..9e  ch 6    -35 dBm`],ans:4,
+why:`It copies the company network name (XDC-Ops), but its hardware address isn't one of the company's, and its signal is strongest at dock 7, right where the truck parks. Devices often join the strongest network with a familiar name.`},
+{k:'Accuse',q:'What is happening to the scanners?',opts:[
+`An "evil twin" hotspot using the shared password to lure them`,
+`The break-room microwave jamming the 2.4 GHz Wi-Fi band nightly`,
+`A failing company access point broadcasting a duplicate network`,
+`Too many scanners crowding onto a single company access point`],ans:0,
+why:`Someone near dock 7 is broadcasting a fake copy of the company network. Because the password is shared and posted on a whiteboard, the fake hotspot can accept the scanners, and whoever runs it can watch or tamper with their traffic. The microwave is 200 feet away, and a failing company AP wouldn't have a foreign hardware address.`},
+{k:'Fix',q:'What is the lasting fix?',opts:[
+`Change the shared password and stop writing it on the whiteboard`,
+`Hide the network name so outsiders can't see it in their Wi-Fi list`,
+`Per-device logins (WPA2/3-Enterprise) and rogue-AP alerts`,
+`Move all scanners to the 5 GHz band where interference is lower`],ans:2,
+why:`A new shared password will leak again. Hidden network names are easy to discover. Enterprise Wi-Fi gives every device its own credentials (802.1X), with scanners set to verify the server's certificate, and wireless intrusion detection alerts when a rogue access point appears.`},
+{k:'Objection',q:`Ops director: "They're just scanners. What's the worst that could happen?"`,opts:[
+`"Scanners are the number one attack target in logistics, by a very wide margin."`,
+`"They feed your inventory system. Control them and you can see and change orders."`,
+`"Wi-Fi is never truly secure, so the whole warehouse really should go fully wired."`,
+`"Hackers love warehouses because nobody there is watching the network."`],ans:1,
+why:`Connect the device to the business: scanners are a doorway into inventory and shipping. Made-up statistics and "Wi-Fi is never secure" don't hold up.`}
+],
+lesson:`KEY IDEAS
+• Evil twin: a fake access point that copies a real network's name.
+• A shared Wi-Fi password is only as secret as its least careful user.
+• Enterprise Wi-Fi (802.1X) gives each device its own login.
+• Hiding the network name (SSID) is not a security control.
+• Wireless intrusion detection spots rogue access points.`},
+
+{id:'exposed',ch:2,title:'The Dashboard on the Internet',site:'Pine Hollow Water District',topic:'Internet exposure',lvl:'Senior',budget:3,
+brief:`CASE #11 — THE DASHBOARD ON THE INTERNET
+Site: Pine Hollow Water District
+
+An email arrives from a security researcher:
+
+"Your pump-station control screen is reachable from the internet with no login. I found it with a search engine for connected devices. I haven't touched anything."
+
+The district manager wants to know if this is real, and what to do. Clue budget: 3.`,
+clues:[
+{name:'Researcher screenshot',txt:`The screenshot shows tank levels, pump status, and buttons labeled "PUMP 2 START / STOP."
+Page title: "PumpView HMI"`},
+{name:'Scan of your public IP',txt:`PORT      STATE     SERVICE
+443/tcp   open      VPN gateway (login + MFA)
+8080/tcp  open      http "PumpView HMI" (no login)
+22/tcp    filtered  ssh
+502/tcp   closed    modbus
+25/tcp    closed    smtp`},
+{name:'Router config',txt:`Port forward: WAN 8080 -> 192.168.10.20:80 (HMI web server)
+Added: 2022 by integrator
+Note: "so the operator can check levels from his phone"`},
+{name:'Interview: night operator',txt:`"I check tank levels from home before bed. It's really handy. I didn't know anyone else could see it."`},
+{name:'About the sender',txt:`The researcher wrote from a free webmail address, not a company domain. The manager thinks it might be a scam.`}
+],
+steps:[
+{k:'Find',type:'pick',q:'Tap the exposed service that is the problem.',lines:[
+`443/tcp   open      VPN gateway (login + MFA)`,
+`8080/tcp  open      http "PumpView HMI" (no login)`,
+`22/tcp    filtered  ssh`,
+`502/tcp   closed    modbus`,
+`25/tcp    closed    smtp`],ans:1,
+why:`The VPN on 443 requires a login and MFA, which is how remote access should work. Port 8080 publishes the pump control screen to the entire internet with no login at all. Modbus (502) is closed, so it isn't exposed.`},
+{k:'Accuse',q:'Why can strangers see the pump screen?',opts:[
+`The researcher broke in first in order to take that screenshot`,
+`A router port forward publishes the HMI web page to everyone`,
+`The VPN gateway is misconfigured and leaking internal pages`,
+`Modbus port 502 is open to the internet on the router itself`],ans:1,
+why:`The router config shows a port forward added in 2022 "so the operator can check levels from his phone." Convenience created a public doorway. The scan rules out the VPN and Modbus theories, and whoever sent the email, the scan proves the exposure is real.`},
+{k:'Fix',q:'What should the district do?',opts:[
+`Add a simple password to the page and leave it on the internet`,
+`Ask the researcher not to tell anybody else what they found`,
+`Move the page from port 8080 to a random, much harder-to-guess port`,
+`Remove the port forward; operators use the VPN with MFA instead`],ans:3,
+why:`Take it off the internet today, and give operators the same convenience through the VPN, which already has MFA. A password on a public control page or a different port number only slows attackers down; search engines scan thousands of ports. Then check the HMI logs: anyone could have pressed PUMP 2 START/STOP since 2022.`},
+{k:'Objection',q:`District manager: "Nobody even knows our little district exists."`,opts:[
+`"Hackers go after small towns first, because they're so easy."`,
+`"Search engines index every connected device. A stranger found yours."`,
+`"Every water utility gets hacked eventually. It's only a matter of time."`,
+`"You should feel lucky the researcher who found it was a nice person."`],ans:1,
+why:`Attackers don't need to know who you are; they search for what's exposed. The proof is in the inbox. Free help exists too: CISA offers no-cost vulnerability scanning to water utilities.`}
+],
+lesson:`KEY IDEAS
+• Search engines for connected devices (Shodan is the best known) index exposed systems automatically.
+• Never port-forward an HMI to the internet. Use a VPN with MFA.
+• Treat researcher reports seriously, and verify them yourself.
+• CISA offers free vulnerability scanning for critical infrastructure, including water utilities.`},
+
+{id:'ransom',ch:2,title:'Ransomware at 3 AM',site:'Lone Elm Snacks · 3:07 AM',topic:'Incident response',lvl:'Boss',budget:4,timer:240,
+brief:`CASE #12 — RANSOMWARE AT 3 AM   [ BOSS CASE ]
+Site: Lone Elm Snacks (your customer since the discovery call)
+
+3:07 AM. Your phone rings. It's the night supervisor:
+
+"Lines 1 and 2 have ransom notes on every screen. Line 3 looks fine. The fryers are still running. What do we do?"
+
+THE CLOCK IS RUNNING: 4 minutes. Overtime costs 30 points.
+Clue budget: 4.`,
+clues:[
+{name:'Monitoring alerts',txt:`02:41  VPN login: jsmith from 185.220.x.x (unusual country)
+02:44  Remote desktop: jsmith -> ENG-WS-02
+02:55  ENG-WS-02 connecting to 14 hosts over SMB (port 445)
+03:02  HMI-L1, HMI-L2: mass file renames (*.lck)`},
+{name:'HR note',txt:`J. Smith (maintenance planner): on vacation all week.
+The VPN does not require MFA. "On the list for next year."`},
+{name:'Segmentation map',txt:`Zone A: Line 1, Line 2, ENG-WS-02
+Zone B: Line 3 (separate firewall zone, added after your assessment)
+Zones A and B can't talk directly.`},
+{name:'Process status',txt:`PLCs on all lines: still running in automatic.
+Fryer temperatures: normal. Safety systems: normal.
+Operators can't see the Line 1–2 screens, so they can't safely adjust anything.`},
+{name:'Backups',txt:`HMI and engineering-workstation backups: offline, weekly, last run 4 days ago.
+Last restore test: October. Successful.`}
+],
+steps:[
+{k:'Find',type:'pick',q:'Tap the line that shows how the attackers got in.',lines:[
+`02:30  Line 3 jam alarm, cleared by operator`,
+`02:41  VPN login: jsmith from 185.220.x.x`,
+`02:44  Remote desktop: jsmith -> ENG-WS-02`,
+`02:55  ENG-WS-02 -> 14 hosts over SMB (445)`,
+`03:02  HMI-L1, HMI-L2: files renamed *.lck`],ans:1,
+why:`It starts at 02:41: a VPN login with the password of an employee who is on vacation, from an unusual country, on a VPN with no MFA. Everything after that is the attacker moving around and encrypting.`},
+{k:'Respond',type:'order',q:'Put the first response steps in order.',items:[
+`Safety first: put Lines 1–2 in a safe state (controlled stop)`,
+`Contain: isolate Zone A and disable the jsmith account`,
+`Preserve evidence: save logs and disk images before wiping`,
+`Eradicate: remove the attackers' access and malware`,
+`Recover: restore HMIs from offline backups, restart lines`],mix:[3,1,4,0,2],
+why:`In a plant, safety comes first: operators can't see Lines 1–2, so stop them in a controlled way. Then contain the spread, save evidence (for insurance, law enforcement and learning), clean out the attacker, and only then restore and restart.`},
+{k:'Fix',q:'Which missing control let this happen?',opts:[
+`Stronger antivirus software installed on the HMIs for Lines 1 and 2`,
+`MFA on the VPN, plus alerts on logins from unusual places`,
+`A bigger, faster firewall between Zone A and Zone B`,
+`Daily backups instead of the weekly backups they run now`],ans:1,
+why:`A stolen password alone got the attackers in because the VPN had no MFA. Stolen remote-access logins are one of the most common ways ransomware gets in. Notice what worked: segmentation kept Line 3 running, and tested offline backups make recovery possible.`},
+{k:'Objection',q:`CEO at 3:30 AM: "Should we just pay the ransom so we're running faster?"`,opts:[
+`"Yes. Paying is usually fastest, and they nearly always send a working key."`,
+`"Never. Paying a ransom is illegal everywhere, under any circumstances."`,
+`"Let's wait a day and see whether the attackers lower their price."`,
+`"We have tested offline backups, so we can likely restore without paying."`],ans:3,
+why:`Lead with facts: controllers are running and tested offline backups exist. The final decision belongs to leadership with legal counsel and law enforcement. The FBI and CISA discourage paying: there's no guarantee of a working key, and payments fund more attacks. "Illegal everywhere" is false, though paying certain sanctioned groups can be.`}
+],
+lesson:`KEY IDEAS
+• Stolen VPN passwords without MFA are a top ransomware entry point.
+• Segmentation contained the damage: Line 3 never stopped.
+• OT response order: safe state → contain → preserve evidence → eradicate → recover.
+• Tested offline backups are what make "don't pay" possible.
+• Report incidents to CISA and the FBI.`}
 ];
 
-const PEN=[20,15,10], FREE=2, CLUE_COST=5, BOSS_NEED=3;
+const PEN=[20,15,10,10], FREE=2, CLUE_COST=5, BOSS_NEED=3, ORDER_PEN=5, OVERTIME=30;
 const $=s=>document.querySelector(s);
 const app=$('#app');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -379,20 +735,28 @@ const touch=matchMedia('(hover: none)').matches;if(touch)document.documentElemen
 const narrow=()=>matchMedia('(max-width: 760px)').matches;
 let best={}; try{best=JSON.parse(localStorage.getItem('pfd-best')||'{}')||{}}catch(e){best={}}
 const saveBest=()=>{try{localStorage.setItem('pfd-best',JSON.stringify(best))}catch(e){}};
-const bestOf=id=>{const v=Number(best[id]);return Number.isFinite(v)?v:null};
+const bestOf=id=>{if(best[id]==null||best[id]==='')return null;const v=Number(best[id]);return Number.isFinite(v)?v:null};
+const chOf=c=>c.ch||1;
+const CH={1:'CHAPTER 1 · FIELD TRAINING',2:'CHAPTER 2 · ON CALL'};
 const solvedCount=()=>CASES.filter(c=>bestOf(c.id)!==null).length;
+const solvedIn=ch=>CASES.filter(c=>chOf(c)===ch&&bestOf(c.id)!==null).length;
+const ch2Open=()=>bestOf('voice')!==null;
 const total=()=>CASES.reduce((a,c)=>a+(bestOf(c.id)||0),0);
+const maxScore=()=>CASES.length*100;
 const rank=p=>p>=90?'Senior Analyst':p>=75?'Analyst':p>=55?'Junior Analyst':'Trainee';
-const locked=i=>CASES[i].lvl==='Boss'&&solvedCount()<BOSS_NEED;
+function lockMsg(i){const c=CASES[i];if(chOf(c)===2&&!ch2Open())return 'LOCKED · beat ch.1 boss';if(c.lvl==='Boss'&&solvedIn(chOf(c))<BOSS_NEED)return `LOCKED · solve ${BOSS_NEED}`;return ''}
+const locked=i=>!!lockMsg(i);
 const pad=n=>String(n).padStart(3,'0');
+const stepPen=()=>{const st=CASES[S.ci].steps[S.stage];return st.pen!=null?st.pen:(PEN[S.stage]||10)};
 
-let S={screen:'boot',sel:0,ci:0,view:-1,opened:new Set(),score:100,stage:0,tried:new Set(),right:false,sound:true};
+let S={screen:'boot',sel:0,ci:0,view:-1,opened:new Set(),score:100,stage:0,tried:new Set(),right:false,sound:true,seq:[],pick:new Set(),hits:0,msg:''};
 
 let ac=null;
 function beep(f=660,d=.06){if(!S.sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.value=.04;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
 
-const menubar=()=>`<div class="menubar"><span class="mi"><span class="k">F</span>ile</span><span class="mi"><span class="k">C</span>ases</span><span class="mi"><span class="k">H</span>elp</span><span class="r">PLANT FLOOR DETECTIVE v1.0</span></div>`;
+const menubar=()=>`<div class="menubar"><span class="mi"><span class="k">F</span>ile</span><span class="mi"><span class="k">C</span>ases</span><span class="mi"><span class="k">H</span>elp</span><span class="r">PLANT FLOOR DETECTIVE v2.0</span></div>`;
 function status(extra){return `<div class="status"><span class="kb"><span class="k">ESC</span> Back</span><span class="hide kb"><span class="k">↑↓</span> Select</span><span class="hide kb"><span class="k">ENTER</span> Open</span><button class="sb" data-go="sound"><span class="k kb">M</span> Sound ${S.sound?'ON':'OFF'}</button><span class="r">${extra||'TOTAL: '+pad(total())}</span></div>`}
+const clockSpan=()=>CASES[S.ci].timer?' · <span id="clock"></span>':'';
 
 const SPRITE=["....KKKKKKK.....","...KKKKKKKKK....","...KRRRRRRRK....",".KKKKKKKKKKKKK..","....SSSSSSS.....","....SKSSSKS.....","....SSSSSSS.....","....SSKKKSS.....",".....SSSSS......","...BBBWWWBBB....","..BBBBBWBBBBB...","..BBBBBWBBBBBSS.","..BB.BBWBB.BB...","..SS.BBBBB......",".....BBBBB......",".....BB.BB......",".....KK.KK......"];
 const COL={K:'#000000',R:'#aa0000',S:'#ffaa77',B:'#aa5500',W:'#ffffff'};
@@ -409,10 +773,12 @@ function renderBoot(){
 }
 
 function renderMenu(){
-  const pct=Math.round(total()/(CASES.length));
-  const rows=CASES.map((c,i)=>{const b=bestOf(c.id),lk=locked(i);
-    const m=lk?`LOCKED · solve ${BOSS_NEED}`:b!==null?`<span class="g">SOLVED ${pad(b)}</span>`:c.lvl;
-    return `<button class="row${i===S.sel?' sel':''}${lk?' lock':''}" data-case="${i}" id="row${i}"><span class="n">#${i+1}</span><span class="t">${c.title}<br><span class="dim" style="font-size:18px">${c.topic}</span></span><span class="m">${m}</span></button>`}).join('');
+  const pct=Math.round(total()/maxScore()*100);
+  let rows='',lastCh=0;
+  CASES.forEach((c,i)=>{const b=bestOf(c.id),lm=lockMsg(i);
+    if(chOf(c)!==lastCh){lastCh=chOf(c);rows+=`<div class="chh">${CH[lastCh]}</div>`}
+    const m=lm||(b!==null?`<span class="g">SOLVED ${pad(b)}</span>`:c.lvl);
+    rows+=`<button class="row${i===S.sel?' sel':''}${lm?' lock':''}" data-case="${i}" id="row${i}"><span class="n">#${i+1}</span><span class="t">${c.title}<br><span class="dim" style="font-size:18px">${c.topic}</span></span><span class="m">${m}</span></button>`});
   app.innerHTML=menubar()+`<main>
   <div class="win"><span class="ttl">[ WELCOME ]</span><div class="hero"><div>
     <h1>Plant Floor<br>Detective</h1>
@@ -421,7 +787,7 @@ function renderMenu(){
   </div>${sprite()}</div></div>
   <div class="win"><span class="ttl">[ CASE FILES ]</span><div class="list" role="list">${rows}</div>
     <div class="meter" aria-label="Career progress"><i style="width:${pct}%"></i></div>
-    <p class="dim">Career score ${pad(total())} / 600 · Rank: <span class="y">${solvedCount()?rank(pct):'Unranked'}</span> · ${solvedCount()}/${CASES.length} solved</p>
+    <p class="dim">Career score ${pad(total())} / ${maxScore()} · Rank: <span class="y">${solvedCount()?rank(Math.round(total()/solvedCount())):'Unranked'}</span> · ${solvedCount()}/${CASES.length} solved</p>
     <div class="btns"><button class="btn" data-go="help">How to play</button>${solvedCount()?'<button class="btn" data-go="reset">Reset progress</button>':''}</div>
   </div>
   <p class="note">Fictional training scenarios. Companies, people and incidents are invented. Concepts follow common OT security practice.</p>
@@ -432,25 +798,34 @@ function renderHelp(){
   app.innerHTML=menubar()+`<main><div class="win"><span class="ttl">[ HOW TO PLAY ]</span>
   <h2>Detective's handbook</h2>
   <p>1. Read the briefing. Open evidence from the list (tap, or keys <span class="y">1–5</span>). The first ${FREE} are free; each one after that costs ${CLUE_COST} points. Watch for red herrings.</p>
-  <p>2. Tap <span class="y">Make accusation</span> (or press A). Answer three questions by tapping, or with keys <span class="y">A–D</span>:</p>
-  <p>&nbsp;&nbsp;Accuse the root cause (wrong: −${PEN[0]})<br>&nbsp;&nbsp;Choose the fix (wrong: −${PEN[1]})<br>&nbsp;&nbsp;Pitch it to the customer (wrong: −${PEN[2]})</p>
-  <p>3. Each case starts at 100. Your best score per case is saved in this browser. The boss case unlocks after ${BOSS_NEED} solves.</p>
-  <p class="dim">The pitch step trains the sales half of the job: turning a technical fix into a reason to buy.</p>
+  <p>2. Tap <span class="y">Make accusation</span> (or press A) and work through the questions. Wrong answers cost 10–20 points.</p>
+  <p>3. Each case starts at 100. Your best score per case is saved in this browser.</p>
+  <h2 style="margin-top:16px">Chapter 2: On Call</h2>
+  <p>Unlocks when you beat the Chapter 1 boss. Harder rules:</p>
+  <p>&nbsp;&nbsp;<span class="y">Clue budget:</span> you can open only 3 clues (4 on the boss), so choose carefully.<br>
+  &nbsp;&nbsp;<span class="y">Find the line:</span> tap the one log line or rule that matters.<br>
+  &nbsp;&nbsp;<span class="y">Pick three:</span> select the right three, then submit.<br>
+  &nbsp;&nbsp;<span class="y">Put in order:</span> tap steps first to last (wrong tap −${ORDER_PEN}).<br>
+  &nbsp;&nbsp;<span class="y">Objection round:</span> the customer pushes back. Answer it.<br>
+  &nbsp;&nbsp;<span class="y">The clock:</span> the Chapter 2 boss is timed. Overtime costs ${OVERTIME}.</p>
+  <p class="dim">Boss cases unlock after ${BOSS_NEED} solves in their chapter. The pitch and objection steps train the sales half of the job: turning a technical fix into a reason to buy.</p>
   <div class="btns"><button class="btn" data-go="menu">Back to case files</button></div></div></main>`+status();
 }
 
 function renderCase(){
-  const c=CASES[S.ci];
+  const c=CASES[S.ci],full=c.budget&&S.opened.size>=c.budget;
   const ev=[`<button class="row${S.view===-1?' sel':''}" data-view="-1"><span class="n">0</span><span class="t">Case briefing</span><span class="m">·</span></button>`]
-   .concat(c.clues.map((k,i)=>{const o=S.opened.has(i);const cost=o?'<span class="g">✓</span>':(S.opened.size<FREE?'free':'−'+CLUE_COST);
-     return `<button class="row${S.view===i?' sel':''}" data-view="${i}"><span class="n">${i+1}</span><span class="t">${o?'':'▓ '}${k.name}</span><span class="m">${cost}</span></button>`})).join('');
+   .concat(c.clues.map((k,i)=>{const o=S.opened.has(i);const cost=o?'<span class="g">✓</span>':full?'<span class="rd">no budget</span>':(S.opened.size<FREE?'free':'−'+CLUE_COST);
+     return `<button class="row${S.view===i?' sel':''}${!o&&full?' lock':''}" data-view="${i}"><span class="n">${i+1}</span><span class="t">${o?'':'▓ '}${k.name}</span><span class="m">${cost}</span></button>`})).join('');
   app.innerHTML=menubar()+`<main>
   <div class="case">
     <div class="win"><span class="ttl">[ EVIDENCE ]</span><div class="list">${ev}</div>
-      <p class="dim" style="margin-top:10px">Case score: <span class="y">${pad(S.score)}</span></p>
+      ${c.budget?`<p class="dim" style="margin-top:10px">Clue budget: <span class="${full?'rd':'y'}">${S.opened.size}/${c.budget}</span></p>`:''}
+      ${S.msg?`<p class="rd">${S.msg}</p>`:''}
+      <p class="dim" style="margin-top:6px">Case score: <span class="y">${pad(S.score)}</span></p>
       <div class="btns"><button class="btn" data-go="accuse">Make accusation<span class="kb"> (A)</span></button><button class="btn" data-go="menu">Case files</button></div></div>
     <div class="win vw"><span class="ttl">[ ${S.view===-1?'BRIEFING':'EVIDENCE #'+(S.view+1)} ]</span><div class="viewer" id="tw"></div></div>
-  </div></main>`+status(`CASE #${S.ci+1} · ${c.site} · SCORE ${pad(S.score)}`);
+  </div></main>`+status(`CASE #${S.ci+1} · SCORE ${pad(S.score)}${clockSpan()}`);
   const txt=S.view===-1?c.brief:c.clues[S.view].txt;
   typeInto($('#tw'),txt);
 }
@@ -465,68 +840,128 @@ function typeInto(el,txt){
 }
 
 function renderStage(){
-  const c=CASES[S.ci],st=c.steps[S.stage],L='ABCD';
+  const c=CASES[S.ci],st=c.steps[S.stage],L='ABCDEF',ty=st.type||'choice',last=S.stage>=c.steps.length-1;
   const steps=c.steps.map((s,i)=>`<span class="${i<S.stage?'done':i===S.stage?'on':''}">${i<S.stage?'✓':'›'} ${s.k}</span>`).join('');
-  const opts=st.opts.map((o,i)=>{const cls=S.right&&i===st.ans?' ok':S.tried.has(i)?' bad':'';
-    return `<button class="opt${cls}" data-opt="${i}" ${S.tried.has(i)||S.right?'aria-disabled="true"':''}><b>${L[i]})</b><span>${o}</span></button>`}).join('');
+  let body='',hint='';
+  if(ty==='choice'||ty==='pick'){
+    const list=ty==='pick'?st.lines:st.opts;
+    if(ty==='pick')hint='Tap the line.';
+    body=`<div class="opts${ty==='pick'?' lines':''}">`+list.map((o,i)=>{const cls=S.right&&i===st.ans?' ok':S.tried.has(i)?' bad':'';
+      return `<button class="opt${cls}" data-opt="${i}" ${S.tried.has(i)||S.right?'aria-disabled="true"':''}><b>${L[i]})</b><span>${o}</span></button>`}).join('')+'</div>';
+  }else if(ty==='multi'){
+    const n=st.ans.length;hint=`Choose ${n}, then submit.`;
+    body=`<div class="opts">`+st.opts.map((o,i)=>{const on=S.right?st.ans.includes(i):S.pick.has(i);const cls=S.right?(on?' ok':' bad'):(on?' on':'');
+      return `<button class="opt${cls}" data-mopt="${i}" aria-pressed="${on}"><b>${on?'[x]':'[ ]'}</b><span>${o}</span></button>`}).join('')+'</div>'
+      +(S.right?'':`<div class="btns"><button class="btn" data-go="submit" ${S.pick.size===n?'':'disabled'}>Submit (${S.pick.size}/${n})</button></div>`);
+  }else if(ty==='order'){
+    hint='Tap the steps in order, first to last.';
+    const done=S.seq.map((x,n)=>`<div class="seq"><b>${n+1}.</b> ${st.items[x]}</div>`).join('');
+    const left=st.mix.filter(x=>!S.seq.includes(x));
+    body=`<div class="seqs">${done||'<div class="seq empty">Your plan builds here.</div>'}</div><div class="opts">`+left.map((x,n)=>`<button class="opt${S.lastWrong===x?' miss':''}" data-ord="${x}"><b>${n+1})</b><span>${st.items[x]}</span></button>`).join('')+'</div>';
+  }
   let fb='';
-  if(S.right)fb=`<div class="fb ok">CORRECT.\n\n${st.why}</div><div class="btns"><button class="btn" data-go="next" id="nextbtn">${S.stage<2?'Continue':'Close the case'}<span class="kb"> (ENTER)</span></button></div>`;
-  else if(S.lastWrong!=null)fb=`<div class="fb bad">NOT QUITE. −${PEN[S.stage]} points. Review the evidence or try again.</div>`;
+  if(S.right)fb=`<div class="fb ok">CORRECT.\n\n${st.why}</div><div class="btns"><button class="btn" data-go="next" id="nextbtn">${last?'Close the case':'Continue'}<span class="kb"> (ENTER)</span></button></div>`;
+  else if(S.lastWrong!=null){
+    const msg=ty==='order'?`NOT NEXT. −${ORDER_PEN}. What has to happen before that?`:ty==='multi'?`${S.hits} of ${st.ans.length} are right. −${stepPen()}. Adjust and resubmit.`:`NOT QUITE. −${stepPen()} points. Review the evidence or try again.`;
+    fb=`<div class="fb bad">${msg}</div>`}
   app.innerHTML=menubar()+`<main><div class="win"><span class="ttl">[ CASE #${S.ci+1} ]</span>
     <p class="dim" style="margin:0 0 6px">${c.title}</p><div class="steps">${steps}</div>
-    <h2>${st.q}</h2><div class="opts">${opts}</div>${fb}
+    <h2>${st.q}</h2>${hint?`<p class="dim">${hint}</p>`:''}${body}${fb}
     ${S.right?'':'<div class="btns"><button class="btn" data-go="evidence">Back to evidence</button></div>'}
-  </div></main>`+status(`CASE SCORE ${pad(S.score)}`);
+  </div></main>`+status(`CASE SCORE ${pad(S.score)}${clockSpan()}`);
   if(S.right)$('#nextbtn').focus();
 }
 
 function renderDone(){
   const c=CASES[S.ci],prev=S.prevBest,isBest=S.isBest;
   const next=CASES.findIndex((x,i)=>i>S.ci&&!locked(i));
-  const layers=CASES.map(x=>`<div class="${bestOf(x.id)!==null?'on':''}">${bestOf(x.id)!==null?'■':'□'} ${x.topic}</div>`).join('');
+  const layers=CASES.filter(x=>chOf(x)===chOf(c)).map(x=>`<div class="${bestOf(x.id)!==null?'on':''}">${bestOf(x.id)!==null?'■':'□'} ${x.topic}</div>`).join('');
   app.innerHTML=menubar()+`<main>
+  ${S.unlocked?`<div class="win cy"><span class="ttl">[ NEW ]</span><h2 style="color:#000">CHAPTER 2 UNLOCKED: ON CALL</h2><p>Six harder cases with clue budgets, log hunts, ordering puzzles, objection rounds and a timed boss.</p></div>`:''}
   <div class="win"><span class="ttl">[ CASE CLOSED ]</span>
     <h1>${S.score>=90?'Brilliant work.':S.score>=70?'Case solved.':'Solved, barely.'}</h1>
     <p style="margin-top:12px">Score: <span class="y">${pad(S.score)}</span> · Rank: <span class="y">${rank(S.score)}</span>${isBest?' · <span class="g">NEW BEST</span>':' · best '+pad(prev)}</p>
-    <p class="dim">Evidence opened: ${S.opened.size}/${c.clues.length}</p>
+    <p class="dim">Evidence opened: ${S.opened.size}/${c.clues.length}${S.overtime?' · <span class="rd">Overtime −'+OVERTIME+'</span>':''}</p>
   </div>
   <div class="win cy"><span class="ttl">[ DEBRIEF ]</span><div style="white-space:pre-wrap">${c.lesson}</div></div>
-  <div class="win"><span class="ttl">[ DEFENSE IN DEPTH ]</span><p class="dim">Each solved case lights up one layer.</p><div class="layers">${layers}</div>
+  <div class="win"><span class="ttl">[ DEFENSE IN DEPTH ]</span><p class="dim">${CH[chOf(c)]}: each solved case lights up one layer.</p><div class="layers">${layers}</div>
     <div class="btns">${next>-1?`<button class="btn" data-next="${next}" id="nextcase">Next case<span class="kb"> (ENTER)</span></button>`:''}<button class="btn" data-go="menu">Case files<span class="kb"> (ESC)</span></button><button class="btn" data-replay="${S.ci}">Replay</button></div></div>
   </main>`+status();
   const n=$('#nextcase');if(n)n.focus();
 }
 
-function render(){clearInterval(S.tw);({boot:renderBoot,menu:renderMenu,help:renderHelp,case:renderCase,stage:renderStage,done:renderDone})[S.screen]();window.scrollTo(0,0)}
+function render(){clearInterval(S.tw);({boot:renderBoot,menu:renderMenu,help:renderHelp,case:renderCase,stage:renderStage,done:renderDone})[S.screen]();window.scrollTo(0,0);tickClock()}
+
+function tickClock(){
+  const c=CASES[S.ci],el=$('#clock');
+  if(!c||!c.timer||S.t0==null)return;
+  const left=c.timer-Math.floor((Date.now()-S.t0)/1000);
+  if(left<=0&&!S.overtime){S.overtime=true;S.score=Math.max(0,S.score-OVERTIME);beep(120,.4);if(S.screen==='case'||S.screen==='stage'){render();return}}
+  if(el){el.textContent=S.overtime?`OVERTIME −${OVERTIME}`:`CLOCK ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;el.className=S.overtime||left<=30?'rd':''}
+}
+const stopClock=()=>{clearInterval(S.tick);S.t0=null};
 
 function openCase(i){if(locked(i)){beep(160,.15);return}
-  S.ci=i;S.view=-1;S.opened=new Set();S.score=100;S.stage=0;S.tried=new Set();S.right=false;S.lastWrong=null;S.screen='case';beep(880);render()}
+  stopClock();
+  S.ci=i;S.view=-1;S.opened=new Set();S.score=100;S.stage=0;S.tried=new Set();S.right=false;S.lastWrong=null;S.seq=[];S.pick=new Set();S.hits=0;S.lastKey='';S.msg='';S.overtime=false;S.unlocked=false;S.screen='case';
+  if(CASES[i].timer){S.t0=Date.now();S.tick=setInterval(tickClock,500)}
+  beep(880);render()}
 function view(i){
-  if(i>=0&&!S.opened.has(i)){if(S.opened.size>=FREE)S.score=Math.max(0,S.score-CLUE_COST);S.opened.add(i)}
-  S.view=i;beep(520,.04);renderCase();if(narrow()){const w=document.querySelector('.vw');if(w&&w.scrollIntoView)w.scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'})}}
+  const c=CASES[S.ci];
+  if(i>=0&&!S.opened.has(i)){
+    if(c.budget&&S.opened.size>=c.budget){S.msg='Clue budget used up. Time to make your accusation.';beep(160,.15);renderCase();tickClock();return}
+    if(S.opened.size>=FREE)S.score=Math.max(0,S.score-CLUE_COST);S.opened.add(i)}
+  S.msg='';S.view=i;beep(520,.04);renderCase();tickClock();if(narrow()){const w=document.querySelector('.vw');if(w&&w.scrollIntoView)w.scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'})}}
+function afterAnswer(){renderStage();tickClock();const f=document.querySelector('.fb');if(f&&f.scrollIntoView)f.scrollIntoView({block:'nearest',behavior:reduce?'auto':'smooth'})}
+function win(){S.right=true;S.lastWrong=null;beep(990,.08);setTimeout(()=>beep(1320,.1),90)}
+function miss(p){S.score=Math.max(0,S.score-p);beep(140,.2)}
 function choose(i){
-  const st=CASES[S.ci].steps[S.stage];if(S.right||S.tried.has(i)||i>=st.opts.length)return;
-  if(i===st.ans){S.right=true;S.lastWrong=null;beep(990,.08);setTimeout(()=>beep(1320,.1),90)}
-  else{S.tried.add(i);S.lastWrong=i;S.score=Math.max(0,S.score-PEN[S.stage]);beep(140,.2)}
-  renderStage();const f=document.querySelector('.fb');if(f&&f.scrollIntoView)f.scrollIntoView({block:'nearest',behavior:reduce?'auto':'smooth'})}
-function nextStage(){if(S.stage<2){S.stage++;S.tried=new Set();S.right=false;S.lastWrong=null;S.screen='stage';beep(700);render()}else{const id=CASES[S.ci].id;S.prevBest=bestOf(id);S.isBest=S.prevBest===null||S.score>S.prevBest;if(S.isBest){best[id]=S.score;saveBest()}S.screen='done';beep(1040,.15);render()}}
+  const st=CASES[S.ci].steps[S.stage],ty=st.type||'choice',list=ty==='pick'?st.lines:st.opts;
+  if((ty!=='choice'&&ty!=='pick')||S.right||S.tried.has(i)||i>=list.length)return;
+  if(i===st.ans)win();else{S.tried.add(i);S.lastWrong=i;miss(stepPen())}
+  afterAnswer()}
+function toggleMulti(i){
+  const st=CASES[S.ci].steps[S.stage];if(st.type!=='multi'||S.right||i>=st.opts.length)return;
+  if(S.pick.has(i))S.pick.delete(i);else if(S.pick.size<st.ans.length)S.pick.add(i);
+  S.lastWrong=null;
+  beep(500,.03);renderStage();tickClock()}
+function submitMulti(){
+  const st=CASES[S.ci].steps[S.stage];if(st.type!=='multi'||S.right||S.pick.size!==st.ans.length)return;
+  const key=[...S.pick].sort().join(',');if(key===S.lastKey)return;S.lastKey=key;
+  S.hits=st.ans.filter(x=>S.pick.has(x)).length;
+  if(S.hits===st.ans.length)win();else{S.lastWrong=1;miss(stepPen())}
+  afterAnswer()}
+function tapOrder(x){
+  const st=CASES[S.ci].steps[S.stage];if(st.type!=='order'||S.right||S.seq.includes(x))return;
+  if(x===S.seq.length){S.seq.push(x);S.lastWrong=null;beep(760,.05);if(S.seq.length===st.items.length)win()}
+  else{if(x===S.lastWrong)return;S.lastWrong=x;miss(ORDER_PEN)}
+  afterAnswer()}
+function nextStage(){
+  const c=CASES[S.ci];
+  if(S.stage<c.steps.length-1){S.stage++;S.tried=new Set();S.right=false;S.lastWrong=null;S.seq=[];S.pick=new Set();S.hits=0;S.lastKey='';S.screen='stage';beep(700);render();return}
+  stopClock();
+  const wasOpen=ch2Open();S.prevBest=bestOf(c.id);S.isBest=S.prevBest===null||S.score>S.prevBest;if(S.isBest){best[c.id]=S.score;saveBest()}
+  S.unlocked=!wasOpen&&ch2Open();S.screen='done';beep(1040,.15);render()}
 function go(where){
-  if(where==='menu'){S.screen='menu'}
+  if(where==='menu'){stopClock();S.screen='menu'}
   else if(where==='help'){S.screen='help'}
   else if(where==='sound'){S.sound=!S.sound;const b=document.querySelector('.sb');if(b)b.lastChild.textContent=' Sound '+(S.sound?'ON':'OFF');beep();return}
   else if(where==='accuse'){S.screen='stage'}
   else if(where==='evidence'){S.screen='case'}
   else if(where==='next'){nextStage();return}
+  else if(where==='submit'){submitMulti();return}
   else if(where==='reset'){if(!S.armReset){S.armReset=true;const b=document.querySelector('[data-go="reset"]');if(b)b.textContent='Click again to erase all scores';beep(300,.1);return}
     S.armReset=false;best={};saveBest();S.sel=0;S.screen='menu'}
   beep(600,.04);render()}
 
 app.addEventListener('click',e=>{
   if(S.screen==='boot'){clearInterval(S.bootT);S.screen='menu';beep();render();return}
-  const t=e.target.closest('[data-case],[data-view],[data-opt],[data-go],[data-next],[data-replay]');if(!t)return;
+  const t=e.target.closest('[data-case],[data-view],[data-opt],[data-mopt],[data-ord],[data-go],[data-next],[data-replay]');if(!t||t.disabled)return;
   if(t.dataset.case!=null){S.sel=+t.dataset.case;openCase(S.sel)}
   else if(t.dataset.view!=null)view(+t.dataset.view);
   else if(t.dataset.opt!=null)choose(+t.dataset.opt);
+  else if(t.dataset.mopt!=null)toggleMulti(+t.dataset.mopt);
+  else if(t.dataset.ord!=null)tapOrder(+t.dataset.ord);
   else if(t.dataset.go)go(t.dataset.go);
   else if(t.dataset.next!=null){S.sel=+t.dataset.next;openCase(S.sel)}
   else if(t.dataset.replay!=null)openCase(+t.dataset.replay);
@@ -542,15 +977,19 @@ document.addEventListener('keydown',e=>{
   if(S.screen==='menu'){
     if(k==='ArrowDown'||k==='ArrowUp'){e.preventDefault();S.sel=(S.sel+(k==='ArrowDown'?1:CASES.length-1))%CASES.length;beep(440,.03);renderMenu();$('#row'+S.sel).focus()}
     else if(k==='Enter'&&!document.activeElement.matches('button')){openCase(S.sel)}
-    else if(/^[1-6]$/.test(k))openCase(+k-1);
+    else if(/^[1-9]$/.test(k))openCase(+k-1);
   }else if(S.screen==='case'){
     if(/^[0-5]$/.test(k))view(+k-1);
     else if(k==='a'||k==='A')go('accuse');
     else if(k==='ArrowDown'||k==='ArrowUp'){e.preventDefault();const rows=[...document.querySelectorAll('[data-view]')];let i=rows.indexOf(document.activeElement);if(i<0)i=S.view+1;i=(i+(k==='ArrowDown'?1:rows.length-1))%rows.length;rows[i].focus();beep(440,.03)}
   }else if(S.screen==='stage'){
-    const i='abcd'.indexOf(k.toLowerCase());
-    if(i>-1&&!S.right)choose(i);
-    else if(k==='Enter'&&S.right&&document.activeElement.id!=='nextbtn'){e.preventDefault();nextStage()}
+    const st=CASES[S.ci].steps[S.stage],ty=st.type||'choice';
+    if(k==='Enter'&&S.right){if(document.activeElement.id!=='nextbtn'){e.preventDefault();nextStage()}return}
+    if(S.right)return;
+    const li='abcdef'.indexOf(k.toLowerCase());
+    if(ty==='choice'||ty==='pick'){if(li>-1)choose(li)}
+    else if(ty==='multi'){if(li>-1)toggleMulti(li);else if(k==='Enter'&&!document.activeElement.matches('button')){e.preventDefault();submitMulti()}}
+    else if(ty==='order'&&/^[1-9]$/.test(k)){const left=st.mix.filter(x=>!S.seq.includes(x));const x=left[+k-1];if(x!=null)tapOrder(x)}
   }
 });
 
