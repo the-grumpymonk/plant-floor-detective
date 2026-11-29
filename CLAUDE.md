@@ -5,7 +5,7 @@ Retro DOS-style detective game that teaches industrial (OT) cybersecurity to ent
 ## What it is
 - One self-contained file: `index.html` (HTML + CSS + JS, no build step, no dependencies).
 - Only external resource: the VT323 Google Font (falls back to a monospace font offline).
-- Hosted on GitHub Pages from `main`, root folder: https://rseaver06-ui.github.io/plant-floor-detective/
+- Hosted on GitHub Pages from `main`, root folder: https://the-grumpymonk.github.io/plant-floor-detective/
 - `.nojekyll` is intentional; keep it.
 
 ## Game structure
